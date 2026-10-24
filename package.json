@@ -1,0 +1,19 @@
+{
+  "name": "qlinic",
+  "private": true,
+  "description": "Qlinic — clinic token and queue booking",
+  "workspaces": [
+    "services/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace services/api",
+    "dev:web": "npm run dev --workspace apps/web",
+    "test": "npm test --workspace services/api",
+    "typecheck": "npm run typecheck --workspace services/api && npm run typecheck --workspace apps/web",
+    "build": "npm run build --workspace services/api && npm run build --workspace apps/web"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+env    = "prod"
+region = "ap-south-1"
+
+# Firebase console → Project settings → General → Your apps → Web app config
+firebase_project_id  = "qlinic-xxxxx"
+firebase_api_key     = "AIza..."
+firebase_auth_domain = "qlinic-xxxxx.firebaseapp.com"
+firebase_app_id      = "1:1234567890:web:abcdef"
+
+# npx web-push generate-vapid-keys --json
+vapid_public_key  = "B..."
+vapid_private_key = "..."
+vapid_subject     = "mailto:you@example.com"

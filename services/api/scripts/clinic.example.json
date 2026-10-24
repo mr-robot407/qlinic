@@ -1,0 +1,20 @@
+{
+  "table": "qlinic-prod",
+  "userPoolId": "ap-south-1_XXXXXXXXX",
+  "clinic": {
+    "id": "dr-sameer-wani",
+    "slug": "dr-sameer-wani",
+    "doctorName": "Dr. Sameer Wani",
+    "specialty": "Paediatrician · MD",
+    "area": "Karan Nagar, Srinagar",
+    "room": "Room 2",
+    "sessionLabel": "Evening OPD · 4:00–8:00 PM",
+    "avgMinutes": 6,
+    "onlineCap": 20,
+    "bookingOpensAt": "07:00",
+    "bookingClosesAt": "19:30",
+    "alertAhead": 3,
+    "timezone": "Asia/Kolkata"
+  },
+  "staff": [{ "email": "reception@example.com", "password": "Change-me-123" }]
+}
