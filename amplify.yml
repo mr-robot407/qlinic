@@ -1,0 +1,18 @@
+# AWS Amplify Hosting: builds only the web app. The API is deployed separately (infra/, Terraform).
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci --cache .npm --prefer-offline
+    build:
+      commands:
+        - npm run build --workspace apps/web
+  artifacts:
+    # The monorepo puts the site in apps/web/dist, not the dist/ Amplify assumes.
+    baseDirectory: apps/web/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .npm/**/*
