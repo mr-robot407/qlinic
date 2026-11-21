@@ -20,6 +20,10 @@ export interface Clinic {
   /** Send the "leave now" alert when this many patients are ahead */
   alertAhead: number;
   timezone: string;
+  /** Street address patients can find on a map; optional */
+  address?: string;
+  /** Clinic desk phone, as the clinic writes it; optional */
+  phone?: string;
 }
 
 export interface Session {
@@ -35,6 +39,18 @@ export interface Session {
   seen: number;
   paused: boolean;
   updatedAt: number;
+}
+
+/** A clinic asking to be set up, from the contact form on /clinics. */
+export interface Lead {
+  id: string;
+  name: string;
+  clinic: string;
+  /** E.164 Indian mobile */
+  phone: string;
+  area?: string;
+  message?: string;
+  createdAt: number;
 }
 
 export interface PushSubscriptionJSON {

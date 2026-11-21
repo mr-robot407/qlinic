@@ -15,6 +15,8 @@ export const DEMO_CLINIC: Clinic = {
   bookingClosesAt: '23:59',
   alertAhead: 3,
   timezone: 'Asia/Kolkata',
+  address: 'Near SMHS Hospital, Karan Nagar, Srinagar',
+  phone: '0194 245 0000',
 };
 
 export const DEMO_WALKINS = ['Zainab Rather', 'Mehvish Bhat', 'Irfan Mir', 'Saima Lone', 'Tariq Dar', 'Rubina Shah'];

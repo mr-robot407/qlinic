@@ -1,53 +1,240 @@
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Brand, Icon, type IconName } from '../components/Icon';
+import { clinicDate } from '../lib/queue';
 
+// Below the hero, so it loads as its own chunk and keeps the main bundle flat.
+const Directory = lazy(() => import('../components/Directory').then((m) => ({ default: m.Directory })));
+
+export type Item = { icon: IconName; title: string; body: ReactNode };
+
+const patientFeatures: Item[] = [
+  { icon: 'clock', title: 'See the queue live', body: 'Who’s inside, how many are ahead of you and roughly when you’ll be called.' },
+  { icon: 'bell', title: 'An alert when it’s time to leave', body: 'One push a few patients before your turn, and another when it’s time to walk in.' },
+  { icon: 'phone', title: 'No app to install', body: 'Your token opens in your phone’s browser. Your mobile number is your sign-in.' },
+  { icon: 'shield', title: 'Only what’s needed', body: 'We keep your name, mobile number and token for the visit. No medical records, and public screens show token numbers only.' },
+];
+
+const patientSteps = [
+  { title: 'Scan', body: 'Find your doctor above, scan the QR poster at the clinic, or open the link it shared.' },
+  { title: 'Book', body: 'Verify your mobile number and get your token in seconds.' },
+  { title: 'Track', body: 'Your token page updates live and shows when to leave home.' },
+  { title: 'Arrive', body: 'An alert lands a few patients before your turn. No phone? The desk still gives walk-in tokens.' },
+];
+
+/** `/`: for patients, who are most visitors. Clinics get a sub-CTA to /clinics. */
 export function HomePage() {
+  useTop('Qlinik · Book your clinic token from home');
   return (
-    <main className="home">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="brand"><span className="mark" aria-hidden>Q</span>Qlinic</span>
-        <Link className="btn" to="/console">Clinic sign-in</Link>
+    <>
+      <Nav>
+        <a className="text-link hide-sm" href="#find">Find a doctor</a>
+        <a className="text-link hide-sm" href="#how">How it works</a>
+        <Link className="text-link" to="/clinics">For clinics</Link>
+      </Nav>
+      <main className="home" id="main">
+        <MyToken />
+        <Hero
+          label="Clinic tokens on your phone"
+          title="Wait at home, not on the clinic bench"
+          lede="Book a token from your phone, watch the queue move and get an alert when it’s time to leave. No app to install."
+        >
+          <HeroSearch />
+        </Hero>
+        <Suspense fallback={<section id="find" className="find" />}>
+          <Directory />
+        </Suspense>
+        <Features label="What you get" title="Your place in line, in your pocket" items={patientFeatures} />
+        <Steps title="From QR poster to “you’re next” in four steps" items={patientSteps} />
+        <section className="cta">
+          <div>
+            <h2>Run a clinic?</h2>
+            <p>Give your waiting room its time back. Free for the first month. We set Qlinik up at your clinic and train your receptionist.</p>
+          </div>
+          <div className="hero-cta">
+            <Link className="btn primary lg" to="/clinics">Qlinik for clinics <Icon name="arrowRight" /></Link>
+            <Link className="btn lg" to="/console">Clinic sign-in</Link>
+          </div>
+        </section>
+        <Footer />
+      </main>
+    </>
+  );
+}
+
+/** Today's token, remembered by the token page, so opening Qlinik from the Home Screen leads straight back to it. */
+function MyToken() {
+  let last: { slug: string; date: string; no: number; doctor: string } | null = null;
+  try {
+    last = JSON.parse(localStorage.getItem('qlinic.last') ?? 'null');
+  } catch {}
+  if (!last || last.date !== clinicDate(Date.now())) return null;
+  return (
+    <Link className="my-token" to={`/c/${last.slug}`}>
+      <span className="live-dot">Your token today</span>
+      <b>Token {last.no} · {last.doctor}</b>
+      <Icon name="arrowRight" />
+    </Link>
+  );
+}
+
+/** Search first, like the big booking sites: hands the query to the directory via ?q= and jumps to it. */
+function HeroSearch() {
+  const navigate = useNavigate();
+  return (
+    <form
+      className="hero-search"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+        navigate({ search: q ? `?${new URLSearchParams({ q })}` : '', hash: '#find' }, { replace: true });
+        document.getElementById('find')?.scrollIntoView();
+      }}
+    >
+      <label className="find-search">
+        <Icon name="search" />
+        <span className="sr-only">Search doctors</span>
+        <input className="input" name="q" type="search" placeholder="Doctor, specialty or area" autoComplete="off" enterKeyHint="search" />
+      </label>
+      <button className="btn primary lg">Find a doctor</button>
+    </form>
+  );
+}
+
+// BrowserRouter keeps the scroll position across routes and ignores #hashes:
+// start each page at its #section (footer links) or the top, and name it.
+export function useTop(title: string) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    document.title = title;
+    const el = hash ? document.getElementById(hash.slice(1)) : null;
+    if (el) el.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [title, hash]);
+}
+
+export function Nav({ children }: { children: ReactNode }) {
+  return (
+    <header className="nav">
+      <a className="skip" href="#main">Skip to content</a>
+      <div className="nav-in">
+        <Brand />
+        <nav className="nav-links" aria-label="Main">{children}</nav>
       </div>
+    </header>
+  );
+}
 
-      <section className="home-hero">
+export function Hero({ label, title, lede, children, visual }: { label: string; title: string; lede: string; children: ReactNode; visual?: ReactNode }) {
+  return (
+    <section className="home-hero">
+      <div>
+        <span className="label">{label}</span>
+        <h1>{title}</h1>
+        <p className="lede">{lede}</p>
+        <div className="hero-cta">{children}</div>
+      </div>
+      {visual ?? (
+        <div className="demo" role="img" aria-label="Example token 27: now serving 18, 8 patients ahead, leave home by 11:25">
+          <PaperSlip />
+          <div className="push" aria-hidden>
+            <span className="ab-ic"><Icon name="bell" /></span>
+            <p>Turn alert is on<small>We’ll notify you when 3 patients are ahead</small></p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Features({ label, title, items }: { label: string; title: string; items: Item[] }) {
+  return (
+    <section id="features">
+      <div className="sec-head">
+        <span className="label">{label}</span>
+        <h2>{title}</h2>
+      </div>
+      <div className="feat-list">
+        {items.map((f) => (
+          <article key={f.title} className="feat">
+            <Icon name={f.icon} size={18} />
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function Steps({ title, items }: { title: string; items: { title: string; body: string }[] }) {
+  return (
+    <section id="how">
+      <div className="sec-head">
+        <span className="label">How it works</span>
+        <h2>{title}</h2>
+      </div>
+      <ol className="steps">
+        {items.map((s, i) => (
+          <li key={s.title} className="step">
+            <span className="num">0{i + 1}</span>
+            <b>{s.title}</b>
+            <p>{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="home-foot">
+      <div className="foot-brand">
+        <Brand />
+        <p>We store only the patient’s name, mobile number and token for each visit. No medical records.</p>
+      </div>
+      <nav className="foot-cols" aria-label="Footer">
         <div>
-          <span className="label">For clinics in Srinagar</span>
-          <h1>Your turn, without the wait.</h1>
-          <p>
-            Patients book a token from home, watch the queue move live and get an alert when it’s time to leave. Your reception runs the queue from one
-            simple screen.
-          </p>
+          <b>Patients</b>
+          <Link to="/#find">Find a doctor</Link>
+          <Link to="/#how">How it works</Link>
         </div>
-        <div className="home-card" aria-label="Example token">
-          <span className="label">Live token status</span>
-          <span className="muted small">Your token</span>
-          <span className="token-no">27</span>
-          <div className="perf" />
-          <b>Now serving 18</b>
-          <span className="muted small">We’ll alert you when 3 patients are ahead.</span>
+        <div>
+          <b>Clinics</b>
+          <Link to="/clinics">Qlinik for clinics</Link>
+          <Link to="/clinics#contact">Set up your clinic</Link>
+          <Link to="/console">Clinic sign-in</Link>
         </div>
-      </section>
-
-      <section className="stack" style={{ gap: 18 }}>
-        <h2 style={{ fontSize: 26 }}>How it works</h2>
-        <div className="steps">
-          <div className="step"><span className="label">Step 1</span><b>Scan</b><p className="muted small">Patients scan the QR poster at the clinic or open its link.</p></div>
-          <div className="step"><span className="label">Step 2</span><b>Book</b><p className="muted small">They verify their mobile number and get a token. No app to install.</p></div>
-          <div className="step"><span className="label">Step 3</span><b>Track</b><p className="muted small">The token page shows who’s inside, how many are ahead and when to leave.</p></div>
-          <div className="step"><span className="label">Step 4</span><b>Arrive</b><p className="muted small">An alert arrives a few patients before their turn. Walk-ins still get tokens at the desk.</p></div>
+        <div>
+          <b>Contact</b>
+          <a href="mailto:hello@qlinik.in">hello@qlinik.in</a>
+          <span>Srinagar, Kashmir</span>
         </div>
-      </section>
+      </nav>
+      <span className="foot-copy">© {new Date().getFullYear()} Qlinik</span>
+    </footer>
+  );
+}
 
-      <section className="home-card">
-        <h2 style={{ fontSize: 22 }}>Run a clinic?</h2>
-        <p className="muted">
-          Qlinic is free for the first month. We set it up in person and train your receptionist. Write to <span className="num">hello@qlinic.in</span>.
-        </p>
-      </section>
-
-      <footer className="home-foot">
-        <span>© {new Date().getFullYear()} Qlinic</span>
-        <span>We store only the patient’s name, mobile number and token for each visit. No medical records.</span>
-      </footer>
-    </main>
+/** The hero token: a paper slip from the clinic's front desk. */
+function PaperSlip() {
+  return (
+    <div className="slip">
+      <div className="slip-head"><span>Morning session</span><span>Room 2</span></div>
+      <div>
+        <span className="slip-head">Your token</span>
+        <div className="slip-no">27</div>
+      </div>
+      <div className="perf" />
+      <dl>
+        <div><dt>Now serving</dt><dd>18</dd></div>
+        <div><dt>Ahead of you</dt><dd>8</dd></div>
+        <div><dt>Expected around</dt><dd>11:40</dd></div>
+        <div><dt>Leave home by</dt><dd>11:25</dd></div>
+      </dl>
+      <div className="slip-bar" aria-hidden><i /></div>
+    </div>
   );
 }

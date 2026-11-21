@@ -2,6 +2,9 @@
 env    = "prod"
 region = "ap-south-1"
 
+# Custom domain bought at a registrar. Leave out to use the default AWS URLs.
+domain = "qlinik.in"
+
 # Firebase console → Project settings → General → Your apps → Web app config
 firebase_project_id  = "qlinic-xxxxx"
 firebase_api_key     = "AIza..."

@@ -35,7 +35,13 @@ variable "vapid_private_key" {
 variable "vapid_subject" {
   description = "Contact for push services, mailto: or https:"
   type        = string
-  default     = "mailto:hello@qlinic.in"
+  default     = "mailto:hello@qlinik.in"
+}
+
+variable "domain" {
+  description = "Custom domain, e.g. qlinik.in. Leave empty to use the CloudFront and API Gateway URLs."
+  type        = string
+  default     = ""
 }
 
 variable "extra_allowed_origins" {

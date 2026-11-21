@@ -27,11 +27,37 @@ function setup() {
   return { repo, notifier, service, call, staff, patient, tick: (m: number) => (now += m * MIN) };
 }
 
-describe('Qlinic API', () => {
+describe('Qlinik API', () => {
   let t: ReturnType<typeof setup>;
   beforeEach(async () => {
     t = setup();
     await t.repo.putClinic({ ...DEMO_CLINIC, onlineCap: 2 });
+  });
+
+  it('stores a clinic set-up request and rejects bad input per field', async () => {
+    const ok = await t.call('POST', '/public/leads', { body: { name: ' Dr  Wani ', clinic: 'Wani Child Clinic', phone: '098765 43210' } });
+    expect(ok.status).toBe(200);
+    expect(t.repo.leads).toHaveLength(1);
+    expect(t.repo.leads[0]).toMatchObject({ name: 'Dr Wani', phone: '+919876543210' });
+    const bad = await t.call('POST', '/public/leads', { body: { name: 'A', clinic: 'X clinic', phone: '12345' } });
+    expect(bad.status).toBe(400);
+    expect((bad.body as { error: { field: string } }).error.field).toBe('name');
+    const phone = await t.call('POST', '/public/leads', { body: { name: 'Asif', clinic: 'X clinic', phone: '12345' } });
+    expect((phone.body as { error: { field: string } }).error.field).toBe('phone');
+    const bot = await t.call('POST', '/public/leads', { body: { name: 'Bot', clinic: 'Spam', phone: '9876543210', website: 'x.com' } });
+    expect(bot.status).toBe(200);
+    expect(t.repo.leads).toHaveLength(1);
+  });
+
+  it('lists clinics with their live queue and no patient data', async () => {
+    await t.call('POST', '/clinic/walk-ins', { as: t.staff, body: { name: 'Irfan Mir' } });
+    const r = await t.call('GET', '/public/clinics');
+    expect(r.status).toBe(200);
+    const { clinics } = r.body as { clinics: { clinic: { slug: string }; snapshot: { waiting: number[] } }[] };
+    expect(clinics).toHaveLength(1);
+    expect(clinics[0]!.clinic.slug).toBe(slug);
+    expect(clinics[0]!.snapshot.waiting).toEqual([1]);
+    expect(JSON.stringify(r.body)).not.toContain('Irfan');
   });
 
   it('shows a clinic publicly without names or phones', async () => {
@@ -119,6 +145,54 @@ describe('Qlinic API', () => {
     expect(c.status).toBe(200);
     const again = await t.call('POST', `/public/clinics/${slug}/tokens`, { as: t.patient(1), body: { name: 'Aasim Nizam' } });
     expect((again.body as any).token.no).toBe(2);
+  });
+
+  it('turns alerts off again', async () => {
+    await t.call('POST', `/public/clinics/${slug}/tokens`, { as: t.patient(1), body: { name: 'Aasim' } });
+    const sub = { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } };
+    await t.call('PUT', `/public/clinics/${slug}/tokens/me/push`, { as: t.patient(1), body: { subscription: sub } });
+    const on = await t.call('GET', `/public/clinics/${slug}/tokens/me`, { as: t.patient(1) });
+    expect((on.body as { token: { alertsOn: boolean } }).token.alertsOn).toBe(true);
+    expect((await t.call('DELETE', `/public/clinics/${slug}/tokens/me/push`, { as: t.patient(1) })).status).toBe(200);
+    const off = await t.call('GET', `/public/clinics/${slug}/tokens/me`, { as: t.patient(1) });
+    expect((off.body as { token: { alertsOn: boolean } }).token.alertsOn).toBe(false);
+  });
+
+  it('undoes the last call and puts a no-show back in the queue', async () => {
+    type Q = { session: { servingNo: number | null; seen: number }; tokens: { no: number; status: string }[] };
+    const status = (q: Q) => q.tokens.map((x) => x.status);
+    for (const name of ['One', 'Two', 'Three']) await t.call('POST', '/clinic/walk-ins', { as: t.staff, body: { name } });
+    expect((await t.call('POST', '/clinic/queue/undo', { as: t.staff })).status).toBe(400); // nothing yet
+    await t.call('POST', '/clinic/queue/next', { as: t.staff }); // 1 with doctor
+    t.tick(5);
+    await t.call('POST', '/clinic/queue/next', { as: t.staff }); // 1 done, 2 with doctor
+    let q = (await t.call('POST', '/clinic/queue/undo', { as: t.staff })).body as Q;
+    expect(status(q)).toEqual(['serving', 'waiting', 'waiting']);
+    expect(q.session).toMatchObject({ servingNo: 1, seen: 0 });
+    // Undo again only takes back the first call; it never reaches further into the past.
+    q = (await t.call('POST', '/clinic/queue/undo', { as: t.staff })).body as Q;
+    expect(status(q)).toEqual(['waiting', 'waiting', 'waiting']);
+    expect(q.session.servingNo).toBeNull();
+
+    await t.call('POST', '/clinic/queue/next', { as: t.staff });
+    t.tick(1);
+    await t.call('POST', '/clinic/queue/no-show', { as: t.staff }); // 1 missed, 2 with doctor
+    expect((await t.call('POST', '/clinic/tokens/2/requeue', { as: t.staff })).status).toBe(400);
+    q = (await t.call('POST', '/clinic/tokens/1/requeue', { as: t.staff })).body as Q;
+    expect(status(q)).toEqual(['waiting', 'serving', 'waiting']);
+    t.tick(1);
+    q = (await t.call('POST', '/clinic/queue/next', { as: t.staff })).body as Q;
+    expect(status(q)).toEqual(['serving', 'done', 'waiting']); // the returned patient is called before token 3
+  });
+
+  it('lets the clinic edit its details and rejects bad hours', async () => {
+    const ok = await t.call('PATCH', '/clinic/settings', { as: t.staff, body: { room: ' Room 5 ', address: 'Near SMHS, Karan Nagar', phone: '0194 2450000', bookingOpensAt: '09:00', bookingClosesAt: '13:00' } });
+    expect(ok.status).toBe(200);
+    const pub = (await t.call('GET', `/public/clinics/${slug}`)).body as { clinic: Record<string, string> };
+    expect(pub.clinic).toMatchObject({ room: 'Room 5', address: 'Near SMHS, Karan Nagar', phone: '0194 2450000', bookingOpensAt: '09:00' });
+    expect((await t.call('PATCH', '/clinic/settings', { as: t.staff, body: { bookingClosesAt: '08:00' } })).status).toBe(400);
+    expect((await t.call('PATCH', '/clinic/settings', { as: t.staff, body: { bookingOpensAt: '9am' } })).status).toBe(400);
+    expect((await t.call('PATCH', '/clinic/settings', { as: t.staff, body: { phone: 'call me' } })).status).toBe(400);
   });
 
   it('validates input', async () => {

@@ -37,7 +37,7 @@ resource "aws_dynamodb_table" "main" {
 
 resource "aws_ssm_parameter" "vapid_private_key" {
   name        = "/${local.name}/vapid-private-key"
-  description = "Web Push private key for Qlinic turn alerts"
+  description = "Web Push private key for Qlinik turn alerts"
   type        = "SecureString"
   value       = var.vapid_private_key
 }

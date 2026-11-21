@@ -1,13 +1,23 @@
+locals {
+  api_url = local.has_domain ? "https://${local.api_host}" : aws_apigatewayv2_api.http.api_endpoint
+  ws_url  = local.has_domain ? "wss://${local.ws_host}" : "${aws_apigatewayv2_api.ws.api_endpoint}/${aws_apigatewayv2_stage.ws.name}"
+}
+
 output "web_url" {
-  value = "https://${aws_cloudfront_distribution.web.domain_name}"
+  value = "https://${local.web_host}"
 }
 
 output "api_url" {
-  value = aws_apigatewayv2_api.http.api_endpoint
+  value = local.api_url
 }
 
 output "ws_url" {
-  value = "${aws_apigatewayv2_api.ws.api_endpoint}/${aws_apigatewayv2_stage.ws.name}"
+  value = local.ws_url
+}
+
+# Paste these into the registrar (GoDaddy → DNS → Nameservers → "I'll use my own nameservers").
+output "name_servers" {
+  value = local.has_domain ? aws_route53_zone.main[0].name_servers : []
 }
 
 output "table_name" {
@@ -33,8 +43,8 @@ output "cloudfront_distribution_id" {
 # Everything the web build needs, written to apps/web/.env.production.local by scripts/deploy.sh
 output "web_env" {
   value = {
-    VITE_API_URL               = aws_apigatewayv2_api.http.api_endpoint
-    VITE_WS_URL                = "${aws_apigatewayv2_api.ws.api_endpoint}/${aws_apigatewayv2_stage.ws.name}"
+    VITE_API_URL               = local.api_url
+    VITE_WS_URL                = local.ws_url
     VITE_AUTH_MODE             = "prod"
     VITE_COGNITO_REGION        = var.region
     VITE_COGNITO_CLIENT_ID     = aws_cognito_user_pool_client.console.id

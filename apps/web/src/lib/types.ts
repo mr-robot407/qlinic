@@ -11,6 +11,8 @@ export interface PublicClinic {
   bookingClosesAt: string;
   alertAhead: number;
   onlineCap: number;
+  address?: string;
+  phone?: string;
 }
 
 export interface Snapshot {

@@ -1,5 +1,5 @@
-import type { Clinic, Session, Token } from '../domain/types.js';
-import { errors, type AdvanceInput, type IssueTokenInput, type Repo, type TokenPatch } from './types.js';
+import type { Clinic, Lead, Session, Token } from '../domain/types.js';
+import { errors, type AdvanceInput, type ClinicSettings, type IssueTokenInput, type Repo, type TokenPatch, type UndoInput } from './types.js';
 
 const key = (clinicId: string, date: string) => `${clinicId}#${date}`;
 
@@ -10,6 +10,7 @@ export class MemoryRepo implements Repo {
   private tokens = new Map<string, Map<number, Token>>();
   private phones = new Map<string, Map<string, number>>();
   private connections = new Map<string, string>(); // connectionId -> channel
+  readonly leads: Lead[] = [];
 
   async getClinic(id: string) {
     return this.clinics.get(id) ?? null;
@@ -18,10 +19,16 @@ export class MemoryRepo implements Repo {
     for (const c of this.clinics.values()) if (c.slug === slug) return c;
     return null;
   }
+  async saveLead(lead: Lead) {
+    this.leads.push({ ...lead });
+  }
+  async listClinics() {
+    return [...this.clinics.values()];
+  }
   async putClinic(clinic: Clinic) {
     this.clinics.set(clinic.id, { ...clinic });
   }
-  async updateClinicSettings(id: string, patch: Partial<Pick<Clinic, 'avgMinutes' | 'onlineCap'>>) {
+  async updateClinicSettings(id: string, patch: ClinicSettings) {
     const c = this.clinics.get(id);
     if (!c) throw errors.notFound('Clinic');
     const next = { ...c, ...patch };
@@ -101,6 +108,28 @@ export class MemoryRepo implements Repo {
     s.updatedAt = input.now;
   }
 
+  async undoAdvance(input: UndoInput) {
+    const s = await this.sessionRef(input.clinicId, input.date, input.now);
+    if (s.servingNo !== input.servingNo) throw errors.conflict();
+    const list = this.tokens.get(key(input.clinicId, input.date)) ?? new Map<number, Token>();
+    const cur = input.servingNo !== null ? list.get(input.servingNo) : undefined;
+    const back = input.backNo !== null ? list.get(input.backNo) : undefined;
+    if ((input.servingNo !== null && cur?.status !== 'serving') || (input.backNo !== null && (!back || !['done', 'noshow'].includes(back.status)))) throw errors.conflict();
+    if (cur) {
+      cur.status = 'waiting';
+      delete cur.calledAt;
+      cur.alertedTurn = false;
+    }
+    if (back) {
+      back.status = 'serving';
+      delete back.finishedAt;
+      if (input.backWasDone) s.seen -= 1;
+    }
+    s.servingNo = input.backNo;
+    s.servingSince = input.backNo !== null ? input.backCalledAt : null;
+    s.updatedAt = input.now;
+  }
+
   async setPaused(clinicId: string, date: string, paused: boolean, now: number) {
     const s = await this.sessionRef(clinicId, date, now);
     s.paused = paused;
@@ -110,7 +139,10 @@ export class MemoryRepo implements Repo {
   async updateToken(clinicId: string, date: string, no: number, patch: TokenPatch) {
     const t = this.tokens.get(key(clinicId, date))?.get(no);
     if (!t) throw errors.notFound('Token');
-    Object.assign(t, patch);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null) delete (t as unknown as Record<string, unknown>)[k];
+      else if (v !== undefined) (t as unknown as Record<string, unknown>)[k] = v;
+    }
     const s = this.sessions.get(key(clinicId, date));
     if (s && patch.status) s.updatedAt = Date.now();
   }

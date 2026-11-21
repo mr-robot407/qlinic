@@ -7,7 +7,7 @@ resource "aws_cognito_user_pool" "staff" {
   mfa_configuration        = "OFF"
   deletion_protection      = var.env == "prod" ? "ACTIVE" : "INACTIVE"
 
-  # Only Qlinic creates staff accounts (scripts/create-clinic.ts).
+  # Only Qlinik creates staff accounts (scripts/create-clinic.ts).
   admin_create_user_config {
     allow_admin_create_user_only = true
   }

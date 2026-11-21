@@ -41,7 +41,7 @@ async function cognito(target: string, body: unknown) {
   if (!res.ok) {
     const type = String(data.__type ?? '');
     if (type.includes('NotAuthorized') || type.includes('UserNotFound')) throw new Error('Email or password is incorrect.');
-    if (type.includes('PasswordResetRequired')) throw new Error('Your password needs to be reset. Contact Qlinic support.');
+    if (type.includes('PasswordResetRequired')) throw new Error('Your password needs to be reset. Contact Qlinik support.');
     throw new Error('Couldn’t sign in. Try again.');
   }
   return data;
@@ -63,7 +63,7 @@ export const staffAuth = {
       ClientId: config.cognito.clientId,
       AuthParameters: { USERNAME: email.trim(), PASSWORD: password },
     });
-    if (data.ChallengeName) throw new Error('This account needs setup by Qlinic before first sign-in.');
+    if (data.ChallengeName) throw new Error('This account needs setup by Qlinik before first sign-in.');
     const r = data.AuthenticationResult;
     const s: Session = {
       idToken: r.IdToken,

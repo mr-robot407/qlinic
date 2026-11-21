@@ -14,6 +14,7 @@ export function useLiveQueue(slug: string) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [live, setLive] = useState(false);
+  const [syncedAt, setSyncedAt] = useState(0);
   const wsOpen = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -22,6 +23,7 @@ export function useLiveQueue(slug: string) {
       const r = await api<{ clinic: PublicClinic; snapshot: Snapshot }>('GET', `/public/clinics/${slug}`);
       setClinic(r.clinic);
       setSnapshot(r.snapshot);
+      setSyncedAt(Date.now());
       setError(null);
     } catch (e) {
       setError(e as ApiError);
@@ -50,7 +52,10 @@ export function useLiveQueue(slug: string) {
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data as string) as { type: string; snapshot: Snapshot };
-          if (msg.type === 'queue') setSnapshot(msg.snapshot);
+          if (msg.type === 'queue') {
+            setSnapshot(msg.snapshot);
+            setSyncedAt(Date.now());
+          }
         } catch {}
       };
       ws.onclose = () => {
@@ -80,7 +85,8 @@ export function useLiveQueue(slug: string) {
     };
   }, [slug, refresh]);
 
-  return { clinic, snapshot, error, live, refresh };
+  // `error` with a snapshot still on screen means the numbers are stale since `syncedAt`.
+  return { clinic, snapshot, error, live, syncedAt, refresh };
 }
 
 /** Re-render every `ms` so countdowns and "leave by" times stay current. */

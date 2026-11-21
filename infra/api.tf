@@ -94,7 +94,7 @@ resource "aws_lambda_function" "http" {
       VAPID_PUBLIC_KEY        = var.vapid_public_key
       VAPID_PRIVATE_KEY_PARAM = aws_ssm_parameter.vapid_private_key.name
       VAPID_SUBJECT           = var.vapid_subject
-      APP_URL                 = "https://${aws_cloudfront_distribution.web.domain_name}"
+      APP_URL                 = "https://${local.web_host}"
       NODE_OPTIONS            = "--enable-source-maps"
     }
   }
@@ -132,8 +132,12 @@ resource "aws_apigatewayv2_api" "http" {
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_origins = concat(["https://${aws_cloudfront_distribution.web.domain_name}"], var.extra_allowed_origins)
-    allow_methods = ["GET", "POST", "PUT", "PATCH", "OPTIONS"]
+    allow_origins = concat(
+      ["https://${aws_cloudfront_distribution.web.domain_name}"],
+      local.has_domain ? ["https://${var.domain}", "https://www.${var.domain}"] : [],
+      var.extra_allowed_origins,
+    )
+    allow_methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     allow_headers = ["authorization", "content-type"]
     max_age       = 3600
   }
@@ -162,11 +166,14 @@ locals {
   # Patient routes verify the Firebase token inside the Lambda.
   public_routes = [
     "GET /public/config",
+    "POST /public/leads",
+    "GET /public/clinics",
     "GET /public/clinics/{slug}",
     "POST /public/clinics/{slug}/tokens",
     "GET /public/clinics/{slug}/tokens/me",
     "POST /public/clinics/{slug}/tokens/me/cancel",
     "PUT /public/clinics/{slug}/tokens/me/push",
+    "DELETE /public/clinics/{slug}/tokens/me/push",
   ]
   # Staff routes are rejected by API Gateway unless the Cognito ID token is valid.
   staff_routes = [
@@ -174,6 +181,8 @@ locals {
     "POST /clinic/queue/next",
     "POST /clinic/queue/no-show",
     "POST /clinic/queue/pause",
+    "POST /clinic/queue/undo",
+    "POST /clinic/tokens/{no}/requeue",
     "POST /clinic/walk-ins",
     "PATCH /clinic/settings",
   ]

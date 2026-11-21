@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and deploys Qlinic to AWS.
+# Builds and deploys Qlinik to AWS.
 #   Requires: Node 20+, Terraform 1.6+, AWS CLI v2 with credentials for the target account,
 #   and infra/terraform.tfvars (copy from infra/terraform.tfvars.example).
 set -euo pipefail

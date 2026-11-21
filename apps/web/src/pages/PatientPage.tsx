@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Brand, Icon } from '../components/Icon';
 import { config, DEV_OTP } from '../config';
 import { api, ApiError } from '../lib/api';
 import { patientAuth } from '../lib/patientAuth';
 import { enableTurnAlerts, pushSupport } from '../lib/push';
-import { aheadOf, clock, expectedCallTime, waitIfBookedNow } from '../lib/queue';
+import { aheadOf, clock, expectedCallTime, hhmm, waitIfBookedNow } from '../lib/queue';
 import type { PatientToken, PublicClinic, Snapshot } from '../lib/types';
 import { useLiveQueue, useNow } from '../lib/useLiveQueue';
 
@@ -25,7 +26,7 @@ const store = {
 
 export function PatientPage() {
   const { slug = '' } = useParams();
-  const { clinic, snapshot, error, live } = useLiveQueue(slug);
+  const { clinic, snapshot, error, live, syncedAt } = useLiveQueue(slug);
   const [phone, setPhone] = useState<string | null | undefined>(undefined);
   const [me, setMe] = useState<PatientToken | null | undefined>(undefined);
 
@@ -59,15 +60,29 @@ export function PatientPage() {
   }, [snapshot?.updatedAt, snapshot?.servingNo, phone, loadMe]);
 
   useEffect(() => {
-    document.title = me && snapshot && me.status === 'waiting' ? `Token ${me.no} · ${aheadOf(snapshot, me.no)} ahead · Qlinic` : 'Qlinic';
+    const mine = me && snapshot ? (snapshot.servingNo === me.no ? 'serving' : me.status) : null;
+    document.title =
+      mine === 'serving' ? `Your turn now · Token ${me!.no} · Qlinik` : mine === 'waiting' ? `Token ${me!.no} · ${aheadOf(snapshot!, me!.no)} ahead · Qlinik` : 'Qlinik';
   }, [me, snapshot]);
+
+  // The home page reads this to lead a returning patient back to today's token.
+  useEffect(() => {
+    if (me === undefined || !clinic || !snapshot) return;
+    if (me && (me.status === 'waiting' || me.status === 'serving')) {
+      store.set('qlinic.last', JSON.stringify({ slug, date: snapshot.date, no: me.no, doctor: clinic.doctorName }));
+    } else if (store.get('qlinic.last')?.includes(`"slug":"${slug}"`)) {
+      store.set('qlinic.last', 'null');
+    }
+  }, [me, clinic, snapshot, slug]);
 
   if (error?.status === 404) {
     return (
       <main className="patient">
         <TopBar />
+        <span className="label">Error 404</span>
         <h1>Clinic not found</h1>
         <p className="muted">Check the link or scan the QR poster at the clinic again.</p>
+        <Link className="btn lg self-start" to="/#find">Find your doctor <Icon name="arrowRight" /></Link>
       </main>
     );
   }
@@ -75,14 +90,24 @@ export function PatientPage() {
     return (
       <main className="patient">
         <TopBar />
-        <p className="muted">{error ? error.message : 'Loading the clinic…'}</p>
+        {error ? (
+          <div className="banner warn" role="alert">{error.message}</div>
+        ) : (
+          <div className="stack" aria-busy="true" aria-label="Loading the clinic">
+            <div className="skel" style={{ height: 14, width: '40%' }} />
+            <div className="skel" style={{ height: 30, width: '75%' }} />
+            <div className="stats"><div className="skel" style={{ height: 78 }} /><div className="skel" style={{ height: 78 }} /></div>
+            <div className="skel" style={{ height: 48 }} />
+            <div className="skel" style={{ height: 48 }} />
+          </div>
+        )}
       </main>
     );
   }
 
   return (
     <main className="patient">
-      <TopBar live={live} paused={snapshot.paused} />
+      <TopBar live={live} paused={snapshot.paused} staleSince={error ? syncedAt : 0} />
       {me ? (
         <TokenView clinic={clinic} snapshot={snapshot} me={me} slug={slug} onChange={loadMe} />
       ) : (
@@ -92,13 +117,14 @@ export function PatientPage() {
   );
 }
 
-function TopBar({ live, paused }: { live?: boolean; paused?: boolean }) {
+function TopBar({ live, paused, staleSince = 0 }: { live?: boolean; paused?: boolean; staleSince?: number }) {
   return (
     <div className="p-top">
-      <Link to="/" className="brand">
-        <span className="mark" aria-hidden>Q</span>Qlinic
-      </Link>
-      {paused !== undefined && (
+      <Brand />
+      {/* Numbers that stopped moving must say so: a patient would otherwise wait at home on a dead page. */}
+      {staleSince ? (
+        <span className="live-dot offline" role="status">No connection · updated {clock(staleSince)}</span>
+      ) : paused !== undefined && (
         <span className={`live-dot ${paused ? 'paused' : live || !config.wsUrl ? '' : 'offline'}`}>
           {paused ? 'Queue paused' : live || !config.wsUrl ? 'Live' : 'Reconnecting'}
         </span>
@@ -112,10 +138,36 @@ function ClinicHead({ clinic }: { clinic: PublicClinic }) {
     <div className="clinic-head">
       <span className="label">{clinic.sessionLabel}</span>
       <h1>{clinic.doctorName}</h1>
-      <p className="muted small">
-        {clinic.specialty} · {clinic.area}
+      <p className="muted small meta">
+        {clinic.specialty} <span aria-hidden>·</span> <Icon name="pin" size={13} />{clinic.area}
       </p>
+      <ClinicLinks clinic={clinic} />
     </div>
+  );
+}
+
+/** How to reach the clinic: a map search for its address, and its desk phone. */
+function ClinicLinks({ clinic }: { clinic: PublicClinic }) {
+  if (!clinic.address && !clinic.phone) return null;
+  return (
+    <p className="clinic-links">
+      {clinic.address && (
+        <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${clinic.doctorName}, ${clinic.address}`)}`} target="_blank" rel="noreferrer">
+          <Icon name="pin" size={14} />{clinic.address}
+        </a>
+      )}
+      {clinic.phone && <a href={`tel:${clinic.phone.replace(/[^\d+]/g, '')}`}>Call {clinic.phone}</a>}
+    </p>
+  );
+}
+
+/** Lets the patient ask for a new code, but not before the first has had time to arrive. */
+function Resend({ onResend }: { onResend: () => Promise<void> }) {
+  const [sentAt, setSentAt] = useState(Date.now);
+  const left = Math.ceil((sentAt + 30_000 - useNow(1000)) / 1000);
+  if (left > 0) return <p className="hint">Didn’t get the SMS? You can ask for a new code in {left}s.</p>;
+  return (
+    <button type="button" className="link-btn" onClick={() => onResend().then(() => setSentAt(Date.now()))}>Send a new code</button>
   );
 }
 
@@ -196,25 +248,38 @@ function BookView(props: { clinic: PublicClinic; snapshot: Snapshot; slug: strin
         </div>
         {config.devAuth && <p className="hint">Local dev: the code is <span className="num">{DEV_OTP}</span></p>}
         <p className="err" role="alert">{err}</p>
-        <button className="big-btn" disabled={busy}>{busy ? 'Checking…' : 'Verify and get token'}</button>
+        <button className="big-btn" disabled={busy} aria-busy={busy}>{busy ? <><span className="spinner" aria-hidden />Checking…</> : 'Verify and get token'}</button>
+        <Resend
+          onResend={async () => {
+            setErr('');
+            setCode('');
+            try {
+              await patientAuth().sendOtp(`+91${digits}`, 'recaptcha');
+            } catch (e2) {
+              setErr((e2 as Error).message);
+            }
+          }}
+        />
         <button type="button" className="link-btn" onClick={() => { setStep('details'); setCode(''); setErr(''); }}>Change number</button>
+        <div id="recaptcha" />
       </form>
     );
   }
 
   const closed = !snapshot.bookingOpen;
+  const wait = waitIfBookedNow(snapshot, now);
   const full = snapshot.onlineLeft <= 0;
   return (
     <form className="stack" onSubmit={submitDetails} noValidate>
       <ClinicHead clinic={clinic} />
       <div className="stats">
-        <div className="stat"><span className="s">Now serving</span><span className="v">{snapshot.servingNo ?? '—'}</span></div>
-        <div className="stat"><span className="s">Wait if you book now</span><span className="v">~{waitIfBookedNow(snapshot, now)}<small> min</small></span></div>
+        <div className="stat"><span className="s">Now serving</span><span className="v"><span key={snapshot.servingNo ?? 'none'} className="tick">{snapshot.servingNo ?? '—'}</span></span></div>
+        <div className="stat"><span className="s">Wait if you book now</span><span className="v">{wait > 0 ? <>~{wait}<small> min</small></> : 'No wait'}</span></div>
       </div>
       {closed ? (
-        <div className="banner info">Online booking opens at {clinic.bookingOpensAt} and closes at {clinic.bookingClosesAt}. You can still get a walk-in token at the clinic.</div>
+        <div className="banner info"><Icon name="clock" />Online booking opens at {hhmm(clinic.bookingOpensAt)} and closes at {hhmm(clinic.bookingClosesAt)}. You can still get a walk-in token at the clinic.</div>
       ) : full ? (
-        <div className="banner warn">Online tokens are full today. Please get a walk-in token at the clinic.</div>
+        <div className="banner warn"><Icon name="users" />Online tokens are full today. Please get a walk-in token at the clinic.</div>
       ) : (
         <p className="hint">{snapshot.onlineLeft} of {clinic.onlineCap} online tokens left today.</p>
       )}
@@ -224,8 +289,8 @@ function BookView(props: { clinic: PublicClinic; snapshot: Snapshot; slug: strin
       </div>
       {phone ? (
         <p className="hint">
-          Booking as {phone}.{' '}
-          <button type="button" className="link-btn" onClick={async () => { await patientAuth().signOut(); await onBooked(); }}>Use another number</button>
+          Booking as {phone.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2')}.{' '}
+          <button type="button" className="link-btn inline" onClick={async () => { await patientAuth().signOut(); await onBooked(); }}>Use another number</button>
         </p>
       ) : (
         <div className="field">
@@ -237,7 +302,9 @@ function BookView(props: { clinic: PublicClinic; snapshot: Snapshot; slug: strin
         </div>
       )}
       <p className="err" role="alert">{err}</p>
-      <button className="big-btn" disabled={busy || closed || full}>{busy ? 'Please wait…' : phone ? 'Get my token' : 'Send OTP'}</button>
+      <button className="big-btn" disabled={busy || closed || full} aria-busy={busy}>
+        {busy ? <><span className="spinner" aria-hidden />Please wait…</> : <>{phone ? 'Get my token' : 'Send OTP'}<Icon name="arrowRight" /></>}
+      </button>
       <div id="recaptcha" />
       <p className="hint">One token per mobile number per day. Your number is used only for this visit.</p>
     </form>
@@ -266,22 +333,32 @@ function TokenView(props: { clinic: PublicClinic; snapshot: Snapshot; me: Patien
   }, [waiting, startKey, ahead]);
   const pct = waiting ? Math.round(((Math.max(startAhead, ahead, 1) - ahead) / Math.max(startAhead, ahead, 1)) * 100) : 100;
 
-  let pill = <span className="pill wait">Waiting</span>;
+  // The one moment the whole product exists for: make the phone itself say so.
+  useEffect(() => {
+    if (status === 'serving') navigator.vibrate?.([300, 120, 300]);
+  }, [status]);
+
+  // Keys remount the pill so each change of state animates in.
+  let pill = <span key="wait" className="pill wait">Waiting</span>;
   let banner: JSX.Element | null = null;
   if (status === 'serving') {
-    pill = <span className="pill turn">Your turn</span>;
-    banner = <div className="banner ok">Please go to {clinic.room} now.</div>;
+    pill = <span key="turn" className="pill turn">Your turn</span>;
+    banner = <div className="banner ok" role="status"><Icon name="arrowRight" />Please go to {clinic.room} now.</div>;
   } else if (status === 'done') {
-    pill = <span className="pill done">Visit done</span>;
+    pill = <span key="done" className="pill done">Visit done</span>;
     banner = <div className="banner ok">Thank you for visiting. Get well soon.</div>;
   } else if (status === 'noshow') {
-    pill = <span className="pill bad">Missed</span>;
-    banner = <div className="banner warn">Your turn was missed. Tell the reception when you arrive and they’ll add you again.</div>;
+    pill = <span key="bad" className="pill bad">Missed</span>;
+    banner = <div className="banner warn">Your turn was missed. Tell the reception when you arrive. They can put you back in the queue as the next patient.</div>;
   } else if (snapshot.paused) {
     banner = <div className="banner warn">The doctor’s queue is paused for now. Your place is kept.</div>;
   } else if (ahead <= clinic.alertAhead) {
-    pill = <span className="pill near">Almost your turn</span>;
-    banner = <div className="banner warn">Only {ahead} ahead. Leave now if you’re not at the clinic.</div>;
+    pill = <span key="near" className="pill near">{ahead === 0 ? 'You’re next' : 'Almost your turn'}</span>;
+    banner = (
+      <div className="banner warn" role="status">
+        <Icon name="bell" />{ahead === 0 ? 'You’re next. Please be at the clinic now.' : `Only ${ahead} ahead. Leave now if you’re not at the clinic.`}
+      </div>
+    );
   }
 
   const toggleAlerts = async () => {
@@ -289,6 +366,7 @@ function TokenView(props: { clinic: PublicClinic; snapshot: Snapshot; me: Patien
     setBusy(true);
     try {
       if (me.alertsOn) {
+        await api('DELETE', `/public/clinics/${slug}/tokens/me/push`, { token: await patientAuth().getToken() });
         const reg = await navigator.serviceWorker?.getRegistration();
         await (await reg?.pushManager.getSubscription())?.unsubscribe();
       } else {
@@ -321,7 +399,7 @@ function TokenView(props: { clinic: PublicClinic; snapshot: Snapshot; me: Patien
   return (
     <div className="stack">
       <span className="label">{clinic.doctorName} · {clinic.area}</span>
-      <div className="ticket">
+      <div className={`ticket ${status === 'serving' ? 'turn' : ''}`}>
         <div className="ticket-top">
           <div>
             <span className="label">Your token</span>
@@ -331,12 +409,12 @@ function TokenView(props: { clinic: PublicClinic; snapshot: Snapshot; me: Patien
         </div>
         <div className="perf" />
         <div className="stats">
-          <div className="stat"><span className="s">Now serving</span><span className="v">{snapshot.servingNo ?? '—'}</span></div>
-          <div className="stat"><span className="s">Ahead of you</span><span className="v">{waiting ? ahead : '—'}</span></div>
+          <div className="stat"><span className="s">Now serving</span><span className="v"><span key={snapshot.servingNo ?? 'none'} className="tick">{snapshot.servingNo ?? '—'}</span></span></div>
+          <div className="stat"><span className="s">Ahead of you</span><span className="v"><span key={waiting ? ahead : 'none'} className="tick">{waiting ? ahead : '—'}</span></span></div>
         </div>
         {waiting && (
           <>
-            <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Queue progress"><i style={{ width: `${pct}%` }} /></div>
+            <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Queue progress"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
             <div className="eta">
               <div><span className="label">Expected around</span><span className="v">{clock(eta)}</span></div>
               <div><span className="label">Leave home by</span><span className="v">{leaveBy <= now ? 'Now' : clock(leaveBy)}</span></div>
@@ -351,15 +429,18 @@ function TokenView(props: { clinic: PublicClinic; snapshot: Snapshot; me: Patien
         )}
       </div>
       {banner}
+      {(waiting || status === 'serving') && <ClinicLinks clinic={clinic} />}
+      {status === 'done' && <Link className="btn lg self-start" to="/#find">Find another doctor <Icon name="arrowRight" /></Link>}
       {waiting && (
         <>
           {support === 'supported' ? (
             <div className="alert-box">
+              <span className="ab-ic"><Icon name="bell" size={18} /></span>
               <p>Turn alerts<small>{me.alertsOn ? `On · we’ll notify you when ${clinic.alertAhead} patients are ahead` : 'Get a notification before your turn'}</small></p>
               <button className="switch" role="switch" aria-checked={me.alertsOn} aria-label="Turn alerts" onClick={toggleAlerts} disabled={busy} />
             </div>
           ) : support === 'ios-install' ? (
-            <div className="banner info">To get alerts on iPhone, tap Share → Add to Home Screen, then open Qlinic from your Home Screen.</div>
+            <div className="banner info">To get alerts on iPhone, tap Share → Add to Home Screen, then open Qlinik from your Home Screen.</div>
           ) : (
             <p className="hint">Alerts aren’t available in this browser. Keep this page open; it updates by itself.</p>
           )}
@@ -368,8 +449,8 @@ function TokenView(props: { clinic: PublicClinic; snapshot: Snapshot; me: Patien
             <div className="confirm">
               <p>Cancel token {me.no}? Someone else can take your place.</p>
               <div className="row">
-                <button className="btn danger" onClick={cancel} disabled={busy}>Cancel token</button>
-                <button className="btn" onClick={() => setConfirmCancel(false)}>Keep it</button>
+                <button className="btn danger lg" onClick={cancel} disabled={busy}>Cancel token</button>
+                <button className="btn lg" onClick={() => setConfirmCancel(false)}>Keep it</button>
               </div>
             </div>
           ) : (

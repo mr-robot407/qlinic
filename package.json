@@ -1,7 +1,7 @@
 {
   "name": "qlinic",
   "private": true,
-  "description": "Qlinic — clinic token and queue booking",
+  "description": "Qlinik — clinic token and queue booking",
   "workspaces": [
     "services/api",
     "apps/web"

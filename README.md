@@ -1,4 +1,4 @@
-# Qlinic
+# Qlinik
 
 **Your turn, without the wait.** Patients book a clinic token from their phone, watch the queue live and get an alert when it's time to leave. The receptionist runs the queue from one screen, and a TV in the waiting room shows who's next.
 
@@ -83,7 +83,23 @@ cp infra/terraform.tfvars.example infra/terraform.tfvars   # fill in Firebase + 
 
 Needs Node 20+, Terraform 1.6+ and the AWS CLI signed in to the target account. Region defaults to `ap-south-1` (Mumbai).
 
-### 3. Add a clinic
+### 3. Custom domain (qlinik.in)
+
+The domain is registered at GoDaddy; DNS and certificates live in AWS.
+
+1. Add `domain = "qlinik.in"` to `infra/terraform.tfvars`.
+2. Create the DNS zone and print its nameservers:
+   ```bash
+   terraform -chdir=infra apply -target=aws_route53_zone.main
+   terraform -chdir=infra output name_servers
+   ```
+3. GoDaddy → My Products → qlinik.in → DNS → **Nameservers** → Change → *I'll use my own nameservers* → paste all four.
+4. Wait until `dig NS qlinik.in +short` shows the AWS nameservers (minutes to a few hours), then run `./scripts/deploy.sh`. Certificate validation waits for this step.
+5. Firebase → Authentication → Settings → **Authorized domains** → add `qlinik.in` (OTP sign-in fails without it).
+
+This gives `qlinik.in` (app, `www` redirects), `api.qlinik.in` (HTTP API) and `ws.qlinik.in` (live updates). Route 53 costs $0.50/month for the zone.
+
+### 4. Add a clinic
 
 ```bash
 cp services/api/scripts/clinic.example.json clinic.json   # fill in table, userPoolId (from terraform output), clinic + staff
@@ -98,7 +114,6 @@ For the first 20–30 clinics everything here sits in AWS free tier or a few hun
 
 ## Next up
 
-- Custom domain (qlinic.in) with ACM + Route 53
 - QR poster generator in the console
 - Daily summary for the doctor
 - WhatsApp alerts once Meta business verification is done

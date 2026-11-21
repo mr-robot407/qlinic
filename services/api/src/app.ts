@@ -44,6 +44,8 @@ export function createApp(service: QueueService, auth: Auth, config: AppConfig) 
 
   // Public, no sign-in
   add('GET', '/public/config', async () => ({ vapidPublicKey: config.vapidPublicKey }));
+  add('POST', '/public/leads', async (_r, _p, b) => service.submitLead(b));
+  add('GET', '/public/clinics', async () => ({ clinics: await service.listClinics() }));
   add('GET', '/public/clinics/:slug', async (_r, p) => service.getPublicClinic(p.slug!));
 
   // Patients, Firebase phone sign-in
@@ -64,10 +66,17 @@ export function createApp(service: QueueService, auth: Auth, config: AppConfig) 
     return service.savePush(p.slug!, me.phone, b.subscription);
   });
 
+  add('DELETE', '/public/clinics/:slug/tokens/me/push', async (r, p) => {
+    const me = await auth.patient(r);
+    return service.clearPush(p.slug!, me.phone);
+  });
+
   // Clinic staff, Cognito sign-in
   add('GET', '/clinic/queue', async (r) => service.staffQueue((await auth.staff(r)).clinicId));
   add('POST', '/clinic/queue/next', async (r) => service.callNext((await auth.staff(r)).clinicId));
   add('POST', '/clinic/queue/no-show', async (r) => service.noShow((await auth.staff(r)).clinicId));
+  add('POST', '/clinic/queue/undo', async (r) => service.undo((await auth.staff(r)).clinicId));
+  add('POST', '/clinic/tokens/:no/requeue', async (r, p) => service.requeue((await auth.staff(r)).clinicId, p.no));
   add('POST', '/clinic/queue/pause', async (r, _p, b) => service.setPaused((await auth.staff(r)).clinicId, b.paused));
   add('POST', '/clinic/walk-ins', async (r, _p, b) => service.addWalkin((await auth.staff(r)).clinicId, b.name));
   add('PATCH', '/clinic/settings', async (r, _p, b) => service.updateSettings((await auth.staff(r)).clinicId, b));

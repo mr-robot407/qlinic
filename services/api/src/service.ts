@@ -7,9 +7,9 @@ import {
   toPublicSnapshot,
 } from './domain/queue.js';
 import { localDate } from './domain/time.js';
-import type { Clinic, PublicSnapshot, PushSubscriptionJSON, Token } from './domain/types.js';
+import type { Clinic, Lead, PublicSnapshot, PushSubscriptionJSON, Token } from './domain/types.js';
 import type { Notifier } from './notify.js';
-import { channelFor, errors, type Repo } from './repo/types.js';
+import { channelFor, errors, type ClinicSettings, type Repo } from './repo/types.js';
 
 export interface PublicClinicView {
   slug: string;
@@ -22,6 +22,8 @@ export interface PublicClinicView {
   bookingClosesAt: string;
   alertAhead: number;
   onlineCap: number;
+  address?: string;
+  phone?: string;
 }
 
 export interface PatientTokenView {
@@ -59,7 +61,23 @@ export function publicClinic(c: Clinic): PublicClinicView {
     bookingClosesAt: c.bookingClosesAt,
     alertAhead: c.alertAhead,
     onlineCap: c.onlineCap,
+    ...(c.address ? { address: c.address } : {}),
+    ...(c.phone ? { phone: c.phone } : {}),
   };
+}
+
+function text(raw: unknown, field: string, label: string, min: number, max: number): string {
+  const v = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
+  if (v.length < min) throw errors.badRequest(`Enter ${label}`, field);
+  if (v.length > max) throw errors.badRequest(`Keep ${label} under ${max} characters`, field);
+  return v;
+}
+
+/** Accepts 98765 43210, 098765 43210 or +91 98765 43210; returns +919876543210. */
+export function indianMobile(raw: unknown): string {
+  const d = typeof raw === 'string' ? raw.replace(/[\s-]/g, '').replace(/^(\+91|0)/, '') : '';
+  if (!/^[6-9]\d{9}$/.test(d)) throw errors.badRequest('Enter a 10-digit mobile number', 'phone');
+  return `+91${d}`;
 }
 
 function cleanName(raw: unknown): string {
@@ -75,7 +93,7 @@ export class QueueService {
     private readonly repo: Repo,
     private readonly notifier: Notifier,
     private readonly now: () => number = Date.now,
-    private readonly appUrl: string = 'https://qlinic.in',
+    private readonly appUrl: string = 'https://qlinik.in',
   ) {}
 
   private async clinicBySlug(slug: string): Promise<Clinic> {
@@ -108,6 +126,31 @@ export class QueueService {
     const c = await this.clinicBySlug(slug);
     const { snapshot } = await this.state(c);
     return { clinic: publicClinic(c), snapshot };
+  }
+
+  /** "Set up my clinic" form. A filled honeypot field means a bot: answer ok, store nothing. */
+  async submitLead(b: Record<string, unknown>): Promise<{ ok: true }> {
+    const lead: Lead = {
+      id: crypto.randomUUID(),
+      name: text(b.name, 'name', 'your name', 2, 80),
+      clinic: text(b.clinic, 'clinic', 'the clinic or doctor’s name', 2, 120),
+      phone: indianMobile(b.phone),
+      createdAt: this.now(),
+    };
+    const area = text(b.area, 'area', 'the area', 0, 80);
+    const message = text(b.message, 'message', 'the message', 0, 1000);
+    if (area) lead.area = area;
+    if (message) lead.message = message;
+    if (typeof b.website === 'string' && b.website) return { ok: true };
+    await this.repo.saveLead(lead);
+    return { ok: true };
+  }
+
+  /** Public directory: every clinic with today's live queue, sorted by doctor name. */
+  async listClinics(): Promise<{ clinic: PublicClinicView; snapshot: PublicSnapshot }[]> {
+    const clinics = await this.repo.listClinics();
+    const rows = await Promise.all(clinics.map(async (c) => ({ clinic: publicClinic(c), snapshot: (await this.state(c)).snapshot })));
+    return rows.sort((a, b) => a.clinic.doctorName.localeCompare(b.clinic.doctorName));
   }
 
   async channelForSlug(slug: string): Promise<string> {
@@ -177,6 +220,16 @@ export class QueueService {
     return { ok: true };
   }
 
+  /** Turn alerts off: forget this browser's subscription. */
+  async clearPush(slug: string, phone: string) {
+    const c = await this.clinicBySlug(slug);
+    const date = this.today(c);
+    const t = await this.repo.findTokenByPhone(c.id, date, phone);
+    if (!t) throw errors.notFound('Token');
+    await this.repo.updateToken(c.id, date, t.no, { push: null });
+    return { ok: true };
+  }
+
   // ---------- Staff ----------
 
   async staffQueue(clinicId: string) {
@@ -229,6 +282,44 @@ export class QueueService {
     return this.staffQueue(clinicId);
   }
 
+  /**
+   * Reverses the last "Call next" or "No-show": the patient just called goes back to
+   * waiting and the one just finished goes back in with the doctor.
+   */
+  async undo(clinicId: string) {
+    const c = await this.clinicById(clinicId);
+    const { date, tokens } = await this.state(c);
+    const current = servingToken(tokens);
+    const finished = tokens.filter((t) => (t.status === 'done' || t.status === 'noshow') && t.finishedAt);
+    const last = finished.sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))[0];
+    // The finished patient belongs to this action only if they left when the current one came in.
+    const back = last && (!current || last.finishedAt === current.calledAt) ? last : undefined;
+    if (!current && !back) throw errors.badRequest('Nothing to undo');
+    await this.repo.undoAdvance({
+      clinicId: c.id,
+      date,
+      servingNo: current?.no ?? null,
+      backNo: back?.no ?? null,
+      backWasDone: back?.status === 'done',
+      backCalledAt: back?.calledAt ?? null,
+      now: this.now(),
+    });
+    await this.afterChange(c);
+    return this.staffQueue(clinicId);
+  }
+
+  /** A patient marked no-show has arrived: back to waiting. Lowest number is called first, so they are next. */
+  async requeue(clinicId: string, rawNo: unknown) {
+    const c = await this.clinicById(clinicId);
+    const date = this.today(c);
+    const t = (await this.repo.listTokens(c.id, date)).find((x) => x.no === Number(rawNo));
+    if (!t) throw errors.notFound('Token');
+    if (t.status !== 'noshow') throw errors.badRequest('Only a no-show can be put back in the queue');
+    await this.repo.updateToken(c.id, date, t.no, { status: 'waiting', calledAt: null, finishedAt: null, alertedNear: false, alertedTurn: false });
+    await this.afterChange(c);
+    return this.staffQueue(clinicId);
+  }
+
   async setPaused(clinicId: string, paused: unknown) {
     if (typeof paused !== 'boolean') throw errors.badRequest('paused must be true or false');
     const c = await this.clinicById(clinicId);
@@ -253,7 +344,25 @@ export class QueueService {
   }
 
   async updateSettings(clinicId: string, body: Record<string, unknown>) {
-    const patch: { avgMinutes?: number; onlineCap?: number } = {};
+    const patch: ClinicSettings = {};
+    if (body.room !== undefined) patch.room = text(body.room, 'room', 'the room', 1, 40);
+    if (body.sessionLabel !== undefined) patch.sessionLabel = text(body.sessionLabel, 'sessionLabel', 'the session name', 2, 60);
+    if (body.address !== undefined) patch.address = text(body.address, 'address', 'the address', 0, 160);
+    if (body.phone !== undefined) {
+      patch.phone = text(body.phone, 'phone', 'the clinic phone', 0, 20);
+      if (patch.phone && !/^\+?[\d\s-]{6,}$/.test(patch.phone)) throw errors.badRequest('Enter a valid phone number', 'phone');
+    }
+    for (const k of ['bookingOpensAt', 'bookingClosesAt'] as const) {
+      if (body[k] === undefined) continue;
+      if (typeof body[k] !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body[k])) throw errors.badRequest('Enter a time like 16:00', k);
+      patch[k] = body[k];
+    }
+    if (patch.bookingOpensAt || patch.bookingClosesAt) {
+      const c = await this.clinicById(clinicId);
+      if ((patch.bookingOpensAt ?? c.bookingOpensAt) >= (patch.bookingClosesAt ?? c.bookingClosesAt)) {
+        throw errors.badRequest('Booking must open before it closes', 'bookingClosesAt');
+      }
+    }
     if (body.avgMinutes !== undefined) {
       const v = Number(body.avgMinutes);
       if (!Number.isFinite(v) || v < 1 || v > 60) throw errors.badRequest('Average time must be 1–60 minutes');

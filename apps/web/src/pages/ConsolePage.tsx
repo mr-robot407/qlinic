@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Brand, Icon } from '../components/Icon';
 import { config } from '../config';
 import { api, ApiError } from '../lib/api';
 import { clock } from '../lib/queue';
 import { staffAuth } from '../lib/staffAuth';
 import type { StaffQueue, StaffToken } from '../lib/types';
 import { useLiveQueue, useNow } from '../lib/useLiveQueue';
+
+const Poster = lazy(() => import('../components/Poster'));
 
 export function ConsolePage() {
   const [signedIn, setSignedIn] = useState(() => Boolean(staffAuth.current()));
@@ -20,6 +22,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
+    if (!email.trim() || !password) return setErr('Enter your email and password.');
     setBusy(true);
     try {
       await staffAuth.signIn(email, password);
@@ -31,11 +34,11 @@ function SignIn({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <main className="auth-card">
-      <Link to="/" className="brand"><span className="mark" aria-hidden>Q</span>Qlinic</Link>
+    <main className="auth-wrap">
+      <div className="auth-card">
+      <Brand />
       <div className="clinic-head">
-        <span className="label">Clinic console</span>
-        <h1>Sign in to run your queue</h1>
+        <h1>Sign in to your clinic console</h1>
       </div>
       <form className="stack" onSubmit={submit} noValidate>
         <div className="field">
@@ -48,8 +51,9 @@ function SignIn({ onDone }: { onDone: () => void }) {
         </div>
         {config.devAuth && <p className="hint">Local dev: any email, password <span className="num">demo-clinic</span></p>}
         <p className="err" role="alert">{err}</p>
-        <button className="big-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="big-btn" disabled={busy} aria-busy={busy}>{busy ? <><span className="spinner" aria-hidden />Signing in…</> : 'Sign in'}</button>
       </form>
+      </div>
     </main>
   );
 }
@@ -60,6 +64,8 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
   const [walkin, setWalkin] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [poster, setPoster] = useState(false);
   const walkinRef = useRef<HTMLInputElement>(null);
   const now = useNow(30_000);
 
@@ -129,30 +135,51 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
   if (!q) {
     return (
       <main className="console-page">
-        <p className="muted">{err || 'Loading your queue…'}</p>
-        {err && <button className="btn" onClick={onSignOut}>Sign out</button>}
+        {err ? <div className="banner warn" role="alert">{err}</div> : (
+          <div className="stack" aria-busy="true" aria-label="Loading your queue">
+            <div className="skel" style={{ height: 44 }} />
+            <div className="skel" style={{ height: 520, borderRadius: 20 }} />
+          </div>
+        )}
+        {err && <button className="btn self-start" onClick={onSignOut}><Icon name="logOut" />Sign out</button>}
       </main>
     );
   }
 
-  const past = q.tokens.filter((t) => ['done', 'noshow', 'cancelled'].includes(t.status)).slice(-3);
+  // Every no-show stays listed, because that patient may still turn up; otherwise just the last three.
+  const finished = q.tokens.filter((t) => ['done', 'noshow', 'cancelled'].includes(t.status));
+  const recent = new Set(finished.slice(-3));
+  const past = finished.filter((t) => t.status === 'noshow' || recent.has(t));
+  const stale = Boolean(live.error);
+  const setting = (k: 'room' | 'sessionLabel' | 'bookingOpensAt' | 'bookingClosesAt' | 'address' | 'phone', label: string, type = 'text') => (
+    <div className="set-row">
+      <label htmlFor={`set-${k}`}>{label}</label>
+      {/* Saves on leaving the field; the key resets it to the saved value after each save. */}
+      <input
+        id={`set-${k}`}
+        key={`${k}:${q.clinic[k] ?? ''}`}
+        type={type}
+        defaultValue={q.clinic[k] ?? ''}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onBlur={(e) => e.target.value.trim() !== (q.clinic[k] ?? '') && act('PATCH', '/clinic/settings', { [k]: e.target.value })}
+      />
+    </div>
+  );
   const rows: { t: StaffToken; kind: 'past' | 'now' | 'wait' }[] = [
     ...past.map((t) => ({ t, kind: 'past' as const })),
     ...(serving ? [{ t: serving, kind: 'now' as const }] : []),
     ...waiting.map((t) => ({ t, kind: 'wait' as const })),
   ];
   const statusText: Record<string, string> = { done: 'Seen', noshow: 'No-show', cancelled: 'Cancelled by patient' };
-  const onlineWaiting = waiting.filter((t) => t.src === 'online').length;
   const patientUrl = `${window.location.origin}/c/${q.clinic.slug}`;
 
   return (
     <main className="console-page">
       <div className="c-top">
-        <Link to="/" className="brand"><span className="mark" aria-hidden>Q</span>Qlinic</Link>
+        <Brand />
         <div className="row">
-          <span className="hint">Press <span className="kbd">N</span> for next patient</span>
-          <a className="btn" href={`/tv/${q.clinic.slug}`} target="_blank" rel="noreferrer">Open waiting-room screen</a>
-          <button className="btn" onClick={onSignOut}>Sign out</button>
+          <a className="btn" href={`/tv/${q.clinic.slug}`} target="_blank" rel="noreferrer"><Icon name="monitor" />Waiting-room screen<Icon name="external" size={13} /></a>
+          <button className="btn ghost" onClick={onSignOut}><Icon name="logOut" />Sign out</button>
         </div>
       </div>
 
@@ -163,17 +190,17 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
             <p className="muted small">{q.clinic.sessionLabel} · {q.clinic.room}</p>
           </div>
           <div className="row">
-            <span className={`live-dot ${q.session.paused ? 'paused' : live.live || !config.wsUrl ? '' : 'offline'}`}>
-              {q.session.paused ? 'Paused' : 'Live'}
+            <span className={`live-dot ${stale ? 'offline' : q.session.paused ? 'paused' : live.live || !config.wsUrl ? '' : 'offline'}`} role="status">
+              {stale ? `No connection · updated ${clock(live.syncedAt)}` : q.session.paused ? 'Paused' : 'Live'}
             </span>
-            <span className="num" style={{ fontWeight: 600, fontSize: 18 }}>{clock(now)}</span>
+            <span className="num c-clock">{clock(now)}</span>
           </div>
         </header>
 
         <div className="c-grid">
           <div className="c-main">
             <div className="serving">
-              <div className="big" aria-label="Now serving">{serving?.no ?? '—'}</div>
+              <div className={serving ? 'big' : 'big idle'} aria-label="Now serving"><span key={serving?.no ?? 'none'} className="tick">{serving?.no ?? '—'}</span></div>
               <div className="who">
                 <span className="label">Now serving</span>
                 <b>{serving ? serving.name : 'No one with the doctor'}</b>
@@ -181,11 +208,14 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
                   {serving ? `${serving.src === 'online' ? 'Booked online' : 'Walk-in'} · ` : ''}
                   {waiting.length} waiting
                 </span>
-                <div className="row" style={{ marginTop: 8 }}>
-                  <button className="btn primary" onClick={next} disabled={!canNext}>Call next<span className="kbd">N</span></button>
-                  <button className="btn" onClick={() => act('POST', '/clinic/queue/no-show')} disabled={!serving || q.session.paused || busy}>Mark no-show</button>
+                <div className="row">
+                  <button className="btn primary" onClick={next} disabled={!canNext} aria-keyshortcuts="N">Call next<span className="kbd">N</span></button>
+                  <button className="btn" onClick={() => act('POST', '/clinic/queue/no-show')} disabled={!serving || q.session.paused || busy}><Icon name="userX" />Mark no-show</button>
                   <button className="btn" aria-pressed={q.session.paused} onClick={() => act('POST', '/clinic/queue/pause', { paused: !q.session.paused })} disabled={busy}>
-                    {q.session.paused ? 'Resume queue' : 'Pause queue'}
+                    {q.session.paused ? <><Icon name="play" />Resume queue</> : <><Icon name="pause" />Pause queue</>}
+                  </button>
+                  <button className="btn" onClick={() => act('POST', '/clinic/queue/undo', undefined, () => setToast('Last call undone'))} disabled={busy || !(serving || finished.some((t) => t.status !== 'cancelled'))}>
+                    <Icon name="undo" />Undo last call
                   </button>
                 </div>
               </div>
@@ -206,15 +236,15 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
                   });
                 }}
               >
-                <label htmlFor="walkin" hidden>Walk-in patient name</label>
+                <label htmlFor="walkin" className="sr-only">Walk-in patient name</label>
                 <input id="walkin" ref={walkinRef} className="input" placeholder="Patient name" value={walkin} onChange={(e) => setWalkin(e.target.value)} maxLength={60} />
-                <button className="btn primary" disabled={busy || walkin.trim().length < 2}>Issue token {q.session.lastNo + 1}</button>
+                <button className="btn primary" disabled={busy || walkin.trim().length < 2}><Icon name="plus" />Issue token {q.session.lastNo + 1}</button>
               </form>
-              <p className="toast" role="status">{toast}</p>
+              <p className="toast" role="status">{toast && <Icon name="check" size={14} />}{toast}</p>
             </div>
 
             <div>
-              <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+              <div className="row q-head">
                 <span className="label">Today’s queue</span>
                 <span className="hint">Expected times update after every patient</span>
               </div>
@@ -233,7 +263,12 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
                         <td>{t.name}{t.phoneLast4 && <span className="hint"> · ••{t.phoneLast4}</span>}</td>
                         <td><span className={`src ${t.src}`}>{t.src === 'online' ? 'Online' : 'Walk-in'}</span></td>
                         <td className={kind === 'wait' ? 'num' : ''}>
-                          {kind === 'now' ? <b style={{ color: 'var(--ok)' }}>With doctor</b> : kind === 'past' ? statusText[t.status] : t.expectedAt ? `≈ ${clock(t.expectedAt)}` : 'Waiting'}
+                          {kind === 'now' ? <b>With doctor</b> : kind === 'past' ? statusText[t.status] : t.expectedAt ? `≈ ${clock(t.expectedAt)}` : 'Waiting'}
+                          {t.status === 'noshow' && (
+                            <button className="btn" onClick={() => act('POST', `/clinic/tokens/${t.no}/requeue`, undefined, () => setToast(`Token ${t.no} is back in the queue and will be called next`))} disabled={busy}>
+                              Put back in queue
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -255,13 +290,23 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
               </div>
             </div>
 
-            <div className="stack" style={{ gap: 10 }}>
+            <div className="stack">
               <span className="label">Patient booking link</span>
-              <p className="num small" style={{ wordBreak: 'break-all' }}>{patientUrl}</p>
-              <p className="hint">Print this as a QR poster for the waiting room and the clinic door.</p>
+              <div className="copy-field">
+                <span className="num">{patientUrl}</span>
+                <button
+                  className="btn"
+                  onClick={() => navigator.clipboard?.writeText(patientUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }, () => {})}
+                  aria-live="polite"
+                >
+                  {copied ? <><Icon name="check" size={14} />Copied</> : <><Icon name="copy" size={14} />Copy</>}
+                </button>
+              </div>
+              <button className="btn" onClick={() => setPoster(true)}><Icon name="qr" />QR poster for the clinic door</button>
+              <p className="hint">Print it, or save it as a photo or PDF. Patients scan it to book from home.</p>
             </div>
 
-            <div className="stack" style={{ gap: 10 }}>
+            <div className="stack">
               <span className="label">Clinic settings</span>
               <div className="set-row">
                 <label htmlFor="avg">Default time per patient</label>
@@ -275,13 +320,19 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
                   {[...new Set([0, 10, 15, 20, 25, 30, 40, 50, q.clinic.onlineCap])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
-              <p className="hint">
-                {onlineWaiting} online and {waiting.length - onlineWaiting} walk-in patients are waiting. After three timed consultations, expected times use today’s real pace.
-              </p>
+              <p className="hint">After three timed consultations, expected times use today’s real pace.</p>
+              {setting('sessionLabel', 'Session name')}
+              {setting('room', 'Room')}
+              {setting('bookingOpensAt', 'Online booking opens', 'time')}
+              {setting('bookingClosesAt', 'Online booking closes', 'time')}
+              {setting('address', 'Address')}
+              {setting('phone', 'Clinic phone', 'tel')}
+              <p className="hint">Patients see these on the booking page. The address opens in their maps app.</p>
             </div>
           </aside>
         </div>
       </section>
+      {poster && <Suspense><Poster clinic={q.clinic} url={patientUrl} onClose={() => setPoster(false)} /></Suspense>}
     </main>
   );
 }

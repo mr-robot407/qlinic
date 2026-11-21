@@ -24,7 +24,7 @@ function loadVapid(): Promise<VapidConfig | null> {
     const r = await ssm.send(new GetParameterCommand({ Name: param, WithDecryption: true }));
     const privateKey = r.Parameter?.Value;
     if (!privateKey) return null;
-    return { publicKey, privateKey, subject: env('VAPID_SUBJECT', 'mailto:hello@qlinic.in') };
+    return { publicKey, privateKey, subject: env('VAPID_SUBJECT', 'mailto:hello@qlinik.in') };
   })().catch((e) => {
     console.error('Could not load VAPID key', e);
     vapidCache = null;
@@ -34,7 +34,7 @@ function loadVapid(): Promise<VapidConfig | null> {
 }
 
 const notifier = new AwsNotifier(repo, process.env.WS_ENDPOINT, loadVapid);
-const service = new QueueService(repo, notifier, Date.now, env('APP_URL', 'https://qlinic.in'));
+const service = new QueueService(repo, notifier, Date.now, env('APP_URL', 'https://qlinik.in'));
 const app = createApp(service, new ProdAuth(env('FIREBASE_PROJECT_ID')), {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? '',
 });

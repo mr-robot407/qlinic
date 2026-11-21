@@ -1,9 +1,9 @@
-/* Qlinic service worker: shows turn alerts and makes the app installable. */
+/* Qlinik service worker: shows turn alerts and makes the app installable. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'Qlinic', body: 'Your queue was updated.', url: '/', tag: 'qlinic' };
+  let data = { title: 'Qlinik', body: 'Your queue was updated.', url: '/', tag: 'qlinic' };
   try {
     data = { ...data, ...event.data.json() };
   } catch {}

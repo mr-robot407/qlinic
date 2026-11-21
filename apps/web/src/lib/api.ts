@@ -27,7 +27,7 @@ export async function api<T>(
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'offline', 'Can’t reach Qlinic. Check your internet connection.');
+    throw new ApiError(0, 'offline', 'Can’t reach Qlinik. Check your internet connection.');
   }
   const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string } & Record<string, unknown> };
   if (!res.ok) {
