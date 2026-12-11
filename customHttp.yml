@@ -1,0 +1,17 @@
+# Amplify sends none of these by default. This file is the supported location:
+# AWS recommends against custom headers in amplify.yml, and ignores them there.
+customHeaders:
+  - pattern: '**'
+    headers:
+      # No includeSubDomains: a future api./staging. subdomain would be locked to HTTPS
+      # before it has a certificate. Add it once every subdomain serves HTTPS.
+      - key: Strict-Transport-Security
+        value: 'max-age=31536000'
+      - key: X-Content-Type-Options
+        value: 'nosniff'
+      - key: Referrer-Policy
+        value: 'strict-origin-when-cross-origin'
+      - key: X-Frame-Options
+        value: 'DENY'
+      - key: Permissions-Policy
+        value: 'geolocation=(), camera=(), microphone=()'

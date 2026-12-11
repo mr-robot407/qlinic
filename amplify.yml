@@ -17,19 +17,4 @@ frontend:
     paths:
       - .npm/**/*
 
-# Amplify sends none of these by default.
-customHeaders:
-  - pattern: '**'
-    headers:
-      # No includeSubDomains: a future api./staging. subdomain would be locked to HTTPS
-      # before it has a certificate. Add it once every subdomain serves HTTPS.
-      - key: Strict-Transport-Security
-        value: 'max-age=31536000'
-      - key: X-Content-Type-Options
-        value: 'nosniff'
-      - key: Referrer-Policy
-        value: 'strict-origin-when-cross-origin'
-      - key: X-Frame-Options
-        value: 'DENY'
-      - key: Permissions-Policy
-        value: 'geolocation=(), camera=(), microphone=()'
+# Custom response headers live in customHttp.yml at the repo root (Amplify ignores them here).
