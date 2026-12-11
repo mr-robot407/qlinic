@@ -4,12 +4,13 @@
       "emailPassword": true,
       "googleSignIn": {
         "oAuthBrandDisplayName": "Qlinik",
-        "supportEmail": "REPLACE_WITH_SUPPORT_EMAIL",
+        "supportEmail": "asmsd407@gmail.com",
         "authorizedRedirectUris": [
           "https://qliniik.firebaseapp.com/__/auth/handler",
           "http://localhost"
         ]
-      }
+      },
+      "phone": true
     }
   }
 }
