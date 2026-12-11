@@ -65,11 +65,20 @@ function firebaseAuth(): PatientAuth {
 
   const friendly = (e: unknown) => {
     const code = (e as { code?: string }).code ?? '';
+    // Always log the raw code: the fallback message alone cannot be diagnosed from a report.
+    console.error('[patient sign-in]', code || e);
     if (code.includes('invalid-verification-code')) return new Error('That code doesn’t match. Check the SMS and try again.');
     if (code.includes('code-expired')) return new Error('That code has expired. Send a new one.');
     if (code.includes('too-many-requests')) return new Error('Too many attempts. Wait a few minutes and try again.');
     if (code.includes('invalid-phone-number')) return new Error('Enter a valid 10-digit mobile number.');
-    return new Error('Couldn’t send the code. Check the number and try again.');
+    // Setup problems, not patient mistakes: telling someone to check their number sends
+    // them round a loop they cannot win, so name the real state and offer the desk.
+    if (code.includes('billing-not-enabled') || code.includes('operation-not-allowed') || code.includes('quota-exceeded'))
+      return new Error(`SMS sign-in is not active for this clinic yet. Please get a walk-in token at the desk. (${code})`);
+    if (code.includes('unauthorized-domain') || code.includes('captcha') || code.includes('argument-error'))
+      return new Error(`Sign-in is misconfigured on this site. Please get a walk-in token at the desk. (${code})`);
+    if (code.includes('network-request-failed')) return new Error('No internet connection. Check your network and try again.');
+    return new Error(`Couldn’t send the code. Please try again, or get a walk-in token at the desk.${code ? ` (${code})` : ''}`);
   };
 
   return {
