@@ -13,7 +13,9 @@ const DESCRIPTIONS: [RegExp, string][] = [
 // index.html at status 200 (its "404" rule redirects instead of serving a 404, which is worse),
 // so this noindex is what keeps soft 404s out of the index.
 // shortcut: unknown paths still return 200, upgrade when the host can serve a real 404 status.
-const NOINDEX = [/^\/console\/?$/, /^\/tv\//];
+// /c/demo-* is seeded demo data (services/api/scripts/seed-demo.ts): invented doctors
+// must never be indexed as real practices.
+const NOINDEX = [/^\/console\/?$/, /^\/tv\//, /^\/c\/demo-/];
 
 function setMeta(selector: string, attr: string, value: string) {
   document.head.querySelector(selector)?.setAttribute(attr, value);
