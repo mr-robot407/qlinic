@@ -94,7 +94,7 @@ resource "aws_lambda_function" "http" {
       VAPID_PUBLIC_KEY        = var.vapid_public_key
       VAPID_PRIVATE_KEY_PARAM = aws_ssm_parameter.vapid_private_key.name
       VAPID_SUBJECT           = var.vapid_subject
-      APP_URL                 = "https://${local.web_host}"
+      APP_URL                 = var.public_web_url != "" ? var.public_web_url : "https://${local.web_host}"
       NODE_OPTIONS            = "--enable-source-maps"
     }
   }

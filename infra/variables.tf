@@ -54,3 +54,9 @@ variable "log_retention_days" {
   type    = number
   default = 30
 }
+
+variable "public_web_url" {
+  description = "Where the site is actually served, e.g. https://qlinik.in when the frontend is hosted outside this stack (Amplify). Defaults to this stack's own web host."
+  type        = string
+  default     = ""
+}

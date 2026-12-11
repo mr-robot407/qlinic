@@ -1,0 +1,16 @@
+# Qlinik
+
+> Qlinik lets patients in Srinagar book a clinic token from their phone, watch the
+> queue move live, and get a push alert a few patients before their turn. Clinics run
+> the line from one reception screen. No app install; a mobile number is the sign-in.
+
+## Pages
+
+- [Home](https://qlinik.in/): how a patient books and tracks a token
+- [For clinics](https://qlinik.in/clinics): what reception and the waiting-room screen do
+
+## Notes
+
+- Patient data held per visit: name, mobile number, token. No medical records.
+- Public waiting-room screens show token numbers only.
+- Staff routes (/console, /tv/) are not for crawling and are disallowed in robots.txt.

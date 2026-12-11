@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { RouteMeta } from './components/RouteMeta';
 import { registerServiceWorker } from './lib/push';
 import { HomePage } from './pages/HomePage';
 import { NotFound } from './pages/NotFound';
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/tv/:slug" element={<Suspense><TvPage /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <RouteMeta />
     </BrowserRouter>
   </StrictMode>,
 );
