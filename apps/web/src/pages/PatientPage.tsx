@@ -171,15 +171,82 @@ function Resend({ onResend }: { onResend: () => Promise<void> }) {
   );
 }
 
+/**
+ * Google and email sign-in. Both still end in a one-time phone verification, because the
+ * API refuses a token without a phone_number claim and the clinic calls patients by
+ * number. The gain is on later visits: signing back in costs no SMS.
+ */
+function SignInOptions(props: { signedIn: boolean; onSignedIn: () => Promise<void>; onError: (m: string) => void }) {
+  const { signedIn, onSignedIn, onError } = props;
+  const [emailMode, setEmailMode] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (signedIn) {
+    return <p className="hint">Signed in. Verify your mobile number below — the clinic calls patients by number, so a token needs one.</p>;
+  }
+
+  const run = async (fn: () => Promise<void>) => {
+    onError('');
+    setBusy(true);
+    try {
+      await fn();
+      await onSignedIn();
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitEmail = () =>
+    run(() => (creating ? patientAuth().signUpWithEmail(email, password) : patientAuth().signInWithEmail(email, password)));
+
+  return (
+    <div className="stack">
+      <button type="button" className="btn lg" disabled={busy} onClick={() => run(() => patientAuth().signInWithGoogle())}>
+        Continue with Google
+      </button>
+      {emailMode ? (
+        // Enter must not reach the outer form, which would start the OTP flow instead.
+        <div className="stack" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitEmail(); } }}>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input id="email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input id="password" className="input" type="password" autoComplete={creating ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <button type="button" className="btn" disabled={busy} onClick={submitEmail}>{creating ? 'Create account' : 'Sign in'}</button>
+          <button type="button" className="link-btn" onClick={() => setCreating(!creating)}>
+            {creating ? 'I already have an account' : 'Create an account instead'}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="link-btn" onClick={() => setEmailMode(true)}>Use email instead</button>
+      )}
+      <p className="hint">Or just verify your mobile number below — that alone is enough.</p>
+    </div>
+  );
+}
+
 function BookView(props: { clinic: PublicClinic; snapshot: Snapshot; slug: string; phone: string | null; onBooked: () => Promise<void> }) {
   const { clinic, snapshot, slug, phone, onBooked } = props;
   const now = useNow();
   const [step, setStep] = useState<'details' | 'otp'>('details');
+  const [noPhoneYet, setNoPhoneYet] = useState(false);
   const [name, setName] = useState('');
   const [digits, setDigits] = useState('');
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void patientAuth().needsPhone().then(setNoPhoneYet);
+  }, [phone]);
 
   const book = async () => {
     const token = await patientAuth().getToken();
@@ -293,6 +360,12 @@ function BookView(props: { clinic: PublicClinic; snapshot: Snapshot; slug: strin
           <button type="button" className="link-btn inline" onClick={async () => { await patientAuth().signOut(); await onBooked(); }}>Use another number</button>
         </p>
       ) : (
+        <>
+        <SignInOptions
+          signedIn={noPhoneYet}
+          onSignedIn={async () => setNoPhoneYet(await patientAuth().needsPhone())}
+          onError={setErr}
+        />
         <div className="field">
           <label htmlFor="phone">Mobile number</label>
           <div className="phone-row">
@@ -300,6 +373,7 @@ function BookView(props: { clinic: PublicClinic; snapshot: Snapshot; slug: strin
             <input id="phone" className="input num" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="10-digit number" value={digits} onChange={(e) => setDigits(e.target.value.replace(/\D/g, ''))} />
           </div>
         </div>
+        </>
       )}
       <p className="err" role="alert">{err}</p>
       <button className="big-btn" disabled={busy || closed || full} aria-busy={busy}>
