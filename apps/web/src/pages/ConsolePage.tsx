@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Brand, Icon } from '../components/Icon';
+import { Prescription } from '../components/Prescription';
 import { config } from '../config';
 import { api, ApiError } from '../lib/api';
 import { clock } from '../lib/queue';
@@ -68,6 +69,7 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
   const [poster, setPoster] = useState(false);
   const walkinRef = useRef<HTMLInputElement>(null);
   const now = useNow(30_000);
+  const [rxFor, setRxFor] = useState<StaffToken | null>(null);
 
   const call = useCallback(
     async <T,>(method: string, path: string, body?: unknown): Promise<T | null> => {
@@ -260,7 +262,10 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
                     {rows.map(({ t, kind }) => (
                       <tr key={t.no} className={kind === 'past' ? 'past' : kind === 'now' ? 'now' : ''}>
                         <td className="t">{t.no}</td>
-                        <td>{t.name}{t.phoneLast4 && <span className="hint"> · ••{t.phoneLast4}</span>}</td>
+                        <td>
+                          {t.name}{t.phoneLast4 && <span className="hint"> · ••{t.phoneLast4}</span>}
+                          <button className="link-btn inline rx-btn" onClick={() => setRxFor(t)} title={`Prescription for ${t.name}`}>Rx</button>
+                        </td>
                         <td><span className={`src ${t.src}`}>{t.src === 'online' ? 'Online' : 'Walk-in'}</span></td>
                         <td className={kind === 'wait' ? 'num' : ''}>
                           {kind === 'now' ? <b>With doctor</b> : kind === 'past' ? statusText[t.status] : t.expectedAt ? `≈ ${clock(t.expectedAt)}` : 'Waiting'}
@@ -333,6 +338,7 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
         </div>
       </section>
       {poster && <Suspense><Poster clinic={q.clinic} url={patientUrl} onClose={() => setPoster(false)} /></Suspense>}
+      {rxFor && <Prescription clinic={q.clinic} token={rxFor} onClose={() => setRxFor(null)} />}
     </main>
   );
 }
