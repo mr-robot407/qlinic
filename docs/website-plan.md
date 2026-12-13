@@ -135,6 +135,22 @@ contract forbids, and ran before slice 5 had built the `h1`.
 
 **Contract:** A10, B1, B6, B7, C1, C3, D2, D3, D7, E1, E2.
 
+## Slice 5b — Recolour the app to the brand palette
+
+Agreed after slice 2: the palette is proven on the marketing page first, then applied to the
+app. **Tokens only — no layout changes.**
+
+1. Re-point the semantic variables (`--bg`, `--fg`, `--surface`, `--surface-2`, `--line`,
+   `--primary`, `--accent`) at the brand primitives in `styles/tokens.css`, on `/console`
+   and `/tv`.
+2. Keep the semantic status colours (`--ok`, `--warn`, `--bad`, `--tv-fg`) as the named
+   exception in contract A1; declare them as tokens rather than literals.
+3. Check contrast against A1 and D1 across both screens.
+4. Before/after screenshots of `/console` and `/tv` at 390 and 1440.
+
+**Done when:** no `#161513` or `#f7f4ee` remains, contrast holds, and the two screens differ
+only in colour — a screenshot diff shows no geometry change.
+
 ## Slice 6 — Problem, how it works, for clinics
 
 1. Problem section.
