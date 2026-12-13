@@ -5,18 +5,42 @@ import type { PublicClinic } from '../lib/types';
 // A4 at 150 dpi: sharp in print, light enough for a phone to draw and save.
 const W = 1240;
 const H = 1754;
-const INK = '#1f1b16';
-const MUTED = '#6b635a';
-const EMBER = '#c2410c';
+const NAVY = '#1b2b4b';
+const MIST = '#f4f6fa';
+const SAFFRON = '#f5a524';
+const WHITE = '#ffffff';
+const MUTED = '#5c6a7a';
 
 /** One drawing feeds all three outputs: the preview, the saved photo and the print / PDF. */
 function draw(canvas: HTMLCanvasElement, clinic: PublicClinic, url: string) {
   const g = canvas.getContext('2d');
   if (!g) return;
-  g.fillStyle = '#fff';
+
+  const MARGIN = 48;
+  const INNER_RADIUS = 32;
+  const NOTCH_SIZE = 28;
+
+  // Navy background
+  g.fillStyle = NAVY;
   g.fillRect(0, 0, W, H);
+
+  // White/mist inner card with rounded corners
+  g.fillStyle = MIST;
+  g.beginPath();
+  g.roundRect(MARGIN, MARGIN, W - MARGIN * 2, H - MARGIN * 2 - 160, INNER_RADIUS);
+  g.fill();
+
+  // Side notches for ticket effect
+  g.fillStyle = NAVY;
+  const notchY = (H - 160) / 2;
+  g.beginPath();
+  g.arc(MARGIN, notchY, NOTCH_SIZE, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(W - MARGIN, notchY, NOTCH_SIZE, 0, Math.PI * 2);
+  g.fill();
+
   g.textAlign = 'center';
-  // Shrinks long names to fit instead of running off the page.
   const line = (text: string, y: number, size: number, weight: number, color: string, x = W / 2, max = W - 200, font = 'Inter') => {
     for (; size > 18; size -= 2) {
       g.font = `${weight} ${size}px "${font}", sans-serif`;
@@ -26,67 +50,98 @@ function draw(canvas: HTMLCanvasElement, clinic: PublicClinic, url: string) {
     g.fillText(text, x, y);
   };
 
-  // Clinic header
-  line(clinic.doctorName, 200, 96, 600, INK);
-  let y = 266;
-  for (const t of [`${clinic.specialty} · ${clinic.area}`, clinic.sessionLabel, clinic.address]) {
-    if (!t) continue;
-    line(t, y, 36, 400, MUTED);
-    y += 52;
-  }
-  g.fillStyle = EMBER;
-  g.fillRect(W / 2 - 60, y, 120, 6);
-
-  line('Book your token from home', y + 124, 76, 600, INK);
-  line('Scan with your phone camera. No app to install.', y + 184, 36, 400, MUTED);
-
-  // QR code, with the 4-module quiet zone scanners need
-  const m = qrMatrix(url);
-  const cell = Math.floor(640 / (m.length + 8));
-  const side = cell * (m.length + 8);
-  const x0 = (W - side) / 2;
-  const y0 = y + 220;
-  g.strokeStyle = '#e4dccf';
-  g.lineWidth = 3;
+  // Qlinik logo at top
+  const logoY = 140;
+  const logoSize = 80;
+  g.fillStyle = NAVY;
   g.beginPath();
-  g.roundRect(x0 - 16, y0 - 16, side + 32, side + 32, 28);
-  g.stroke();
-  g.fillStyle = '#000';
-  m.forEach((row, r) => row.forEach((on, c) => on && g.fillRect(x0 + (c + 4) * cell, y0 + (r + 4) * cell, cell, cell)));
-  line(url.replace(/^https?:\/\//, ''), y0 + side + 70, 34, 500, INK, W / 2, W - 200, 'Inter');
-
-  // Three steps
-  const steps = [['Scan', 'this code'], ['Enter your name', 'and mobile number'], ['Come when your', 'turn is near']];
-  const sy = y0 + side + 160;
-  steps.forEach(([a, b], i) => {
-    const x = (W / 6) * (i * 2 + 1);
-    line(String(i + 1), sy, 44, 500, EMBER, x, 300, 'Inter');
-    line(a!, sy + 56, 30, 500, INK, x, 360);
-    line(b!, sy + 96, 30, 500, INK, x, 360);
-  });
-
-  // Qlinik brand: the mark from the site header, then the name
-  g.font = '600 48px "Sora", sans-serif';
-  const bw = 64 + 20 + g.measureText('Qlinik').width;
-  const bx = (W - bw) / 2;
-  const by = H - 150;
-  g.fillStyle = INK;
-  g.beginPath();
-  g.roundRect(bx, by, 64, 64, 16);
+  g.roundRect(W / 2 - logoSize / 2, logoY - logoSize / 2, logoSize, logoSize, 20);
   g.fill();
-  g.strokeStyle = '#fff';
-  g.lineWidth = 6;
+  g.strokeStyle = WHITE;
+  g.lineWidth = 7;
   g.lineCap = 'round';
   g.beginPath();
-  g.arc(bx + 29, by + 29, 14, 0, Math.PI * 2);
-  g.moveTo(bx + 40, by + 40);
-  g.lineTo(bx + 49, by + 49);
+  g.arc(W / 2 - 5, logoY - 5, 18, 0, Math.PI * 2);
+  g.moveTo(W / 2 + 10, logoY + 10);
+  g.lineTo(W / 2 + 22, logoY + 22);
   g.stroke();
+  g.font = '700 64px "Sora", sans-serif';
+  g.fillStyle = NAVY;
+  g.fillText('qlinik', W / 2 + 70, logoY + 20);
+
+  // Headline: "Leave home when it's your turn."
+  let y = 310;
+  line('Leave home', y, 84, 700, NAVY, W / 2, W - 160, 'Sora');
+  line("when it's", y + 90, 84, 700, NAVY, W / 2, W - 160, 'Sora');
+  g.font = '700 84px "Sora", sans-serif';
+  g.fillStyle = SAFFRON;
+  g.fillText('your turn.', W / 2, y + 180);
+
+  // Subheadline
+  line('Clinic & OPD tokens, on your phone.', y + 250, 36, 500, MUTED);
+
+  // Doctor info
+  y = y + 320;
+  line(clinic.doctorName, y, 48, 600, NAVY, W / 2, W - 160, 'Sora');
+  line(`${clinic.specialty} · ${clinic.area}`, y + 56, 32, 400, MUTED);
+
+  // QR code section
+  const m = qrMatrix(url);
+  const cell = Math.floor(440 / (m.length + 8));
+  const side = cell * (m.length + 8);
+  const x0 = (W - side) / 2;
+  const y0 = y + 100;
+
+  // QR box
+  g.fillStyle = WHITE;
+  g.beginPath();
+  g.roundRect(x0 - 24, y0 - 24, side + 48, side + 48, 20);
+  g.fill();
+  g.strokeStyle = '#dde3ec';
+  g.lineWidth = 2;
+  g.stroke();
+
+  // QR code
+  g.fillStyle = NAVY;
+  m.forEach((row, r) => row.forEach((on, c) => on && g.fillRect(x0 + (c + 4) * cell, y0 + (r + 4) * cell, cell, cell)));
+
+  // "Scan for early access" label
+  line('Scan for', y0 + side + 70, 32, 600, NAVY);
+  g.fillStyle = SAFFRON;
+  g.font = '600 32px "Inter", sans-serif';
+  g.fillText('early access', W / 2, y0 + side + 110);
+
+  // Three steps
+  const steps = [['Book', 'a clinic token'], ['Watch', 'the queue'], ['Leave', 'on our alert']];
+  const sy = y0 + side + 180;
+  steps.forEach(([a, b], i) => {
+    const x = (W / 6) * (i * 2 + 1);
+    g.font = '700 48px "Sora", sans-serif';
+    g.fillStyle = SAFFRON;
+    g.fillText(String(i + 1), x, sy);
+    line(a!, sy + 48, 28, 600, NAVY, x, 320);
+    line(b!, sy + 80, 28, 400, MUTED, x, 320);
+  });
+
+  // Navy footer
+  const footerY = H - 160;
+  g.fillStyle = NAVY;
+  g.fillRect(0, footerY, W, 160);
+
+  // Footer content
+  g.fillStyle = WHITE;
   g.textAlign = 'left';
-  g.fillStyle = INK;
-  g.fillText('Qlinik', bx + 84, by + 49);
-  g.textAlign = 'center';
-  line('Your turn, without the wait · qlinik.in', H - 46, 28, 400, MUTED);
+  g.font = '700 44px "Sora", sans-serif';
+  g.fillText('qlinik.in', 80, footerY + 70);
+  g.font = '400 28px "Inter", sans-serif';
+  g.fillStyle = 'rgba(255,255,255,0.7)';
+  g.fillText(`Clinics in Srinagar`, 80, footerY + 110);
+
+  g.textAlign = 'right';
+  g.font = '400 28px "Inter", sans-serif';
+  g.fillStyle = 'rgba(255,255,255,0.8)';
+  g.fillText('hello@qlinik.in', W - 80, footerY + 70);
+  g.fillText('@qlinik.in', W - 80, footerY + 110);
 }
 
 /** The clinic's QR poster: preview, print or save as PDF, or save as a photo. */

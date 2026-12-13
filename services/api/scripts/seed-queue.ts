@@ -5,6 +5,7 @@
  *   TABLE_NAME=qlinic-prod AWS_PROFILE=qlinik AWS_REGION=ap-south-1 npx tsx scripts/seed-queue.ts
  */
 import { DynamoRepo } from '../src/repo/dynamo.js';
+import type { TokenSource } from '../src/domain/types.js';
 
 const TABLE = process.env.TABLE_NAME;
 if (!TABLE) throw new Error('TABLE_NAME required');
@@ -33,42 +34,41 @@ function randomPhone() {
 
 async function main() {
   const date = today();
+  const now = Date.now();
   console.log(`Seeding queues for ${date}...\n`);
 
   for (const clinicId of DEMO_CLINICS) {
     const count = 7 + Math.floor(Math.random() * 4); // 7-10 patients
     const shuffled = [...NAMES].sort(() => Math.random() - 0.5).slice(0, count);
 
-    // Get current snapshot to find next token number
-    let snapshot = await repo.getSnapshot(clinicId, date);
-    let nextNo = snapshot ? Math.max(...snapshot.tokens.map(t => t.no), 0) + 1 : 1;
-
     for (const name of shuffled) {
-      await repo.issueToken({
-        clinicId,
-        date,
-        no: nextNo++,
-        name,
-        phone: randomPhone(),
-        source: 'walk-in',
-        alertsOn: false,
-      });
-    }
-
-    // Call first patient
-    snapshot = await repo.getSnapshot(clinicId, date);
-    if (snapshot && snapshot.tokens.length > 0) {
-      const firstWaiting = snapshot.tokens.find(t => t.status === 'waiting');
-      if (firstWaiting) {
-        await repo.updateSnapshot(clinicId, date, { servingNo: firstWaiting.no });
-        await repo.updateToken(clinicId, date, firstWaiting.no, { status: 'serving' });
+      const src: TokenSource = 'walkin';
+      try {
+        await repo.issueToken({
+          clinicId,
+          date,
+          name,
+          src,
+          phone: randomPhone(),
+          onlineCap: 0,
+          now,
+        });
+      } catch (e) {
+        // Duplicate phone, continue
       }
     }
 
-    console.log(`  ${clinicId}: ${count} patients, now serving #1`);
+    // Set first token to serving
+    const tokens = await repo.listTokens(clinicId, date);
+    const firstWaiting = tokens.find((t) => t.status === 'waiting');
+    if (firstWaiting) {
+      await repo.updateToken(clinicId, date, firstWaiting.no, { status: 'serving' });
+    }
+
+    console.log(`  ${clinicId}: ${tokens.length} patients, now serving #${firstWaiting?.no ?? '-'}`);
   }
 
   console.log(`\nDone. ${DEMO_CLINICS.length} clinics seeded.`);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch((e) => { console.error(e); process.exit(1); });
