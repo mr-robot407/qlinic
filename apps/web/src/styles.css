@@ -417,6 +417,17 @@ body:has(.home) .btn.primary:hover:not(:disabled) { background: var(--saffron); 
 .cta h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -0.02em; line-height: 1.1; max-width: 18ch; }
 .cta p { color: var(--fg-2); font-size: 16px; max-width: 34rem; margin-top: 12px; }
 .cta .hero-cta { margin-top: 0; }
+
+/* FAQ disclosure list */
+.faq { max-width: 720px; }
+.faq-list { margin: 0; }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; font-weight: 500; font-size: 16px; cursor: pointer; list-style: none; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; font-size: 20px; font-weight: 400; color: var(--muted); transition: transform 200ms var(--ease); }
+.faq-item[open] summary::after { transform: rotate(45deg); }
+.faq-item dd { margin: 0 0 20px; color: var(--fg-2); font-size: 15px; line-height: 1.6; padding-right: 32px; }
+
 /* Anchored sections clear the sticky nav */
 .home section[id] { scroll-margin-top: 88px; }
 /* The directory loads after a /#find jump; anchoring would push the page down by the list's height. */
@@ -645,6 +656,20 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
 .lp-foot p { margin: 0 0 var(--space-2); }
 .lp-foot a { opacity: 0.7; }
 .lp-copy { opacity: 0.5; }
+
+/* Privacy and prose pages */
+.lp-prose { max-width: 680px; margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-16); line-height: 1.7; }
+.lp-prose h1 { font-family: var(--font-display); font-size: var(--step-4); font-weight: 700; letter-spacing: var(--tracking-display); margin: 0 0 var(--space-2); }
+.lp-prose h2 { font-size: var(--step-2); font-weight: 600; margin: var(--space-8) 0 var(--space-3); }
+.lp-prose h3 { font-size: var(--step-1); font-weight: 600; margin: var(--space-4) 0 var(--space-2); }
+.lp-prose p { margin: 0 0 var(--space-4); }
+.lp-prose ul { margin: 0 0 var(--space-4); padding-left: var(--space-5); }
+.lp-prose li { margin-bottom: var(--space-2); }
+.lp-prose a { color: var(--navy); text-decoration: underline; text-underline-offset: 2px; }
+.lp-prose a:hover { color: var(--saffron-deep); }
+.lp-updated { font-size: var(--step--1); color: var(--muted); margin-bottom: var(--space-6); }
+.lp-back { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+
 @media (max-width: 640px) {
   .lp-head { flex-direction: column; gap: var(--space-4); }
   .lp-nav { flex-wrap: wrap; justify-content: center; }

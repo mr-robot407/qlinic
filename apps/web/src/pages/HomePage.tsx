@@ -22,6 +22,15 @@ const patientSteps = [
   { title: 'Arrive', body: 'An alert lands a few patients before your turn. No phone? The desk still gives walk-in tokens.' },
 ];
 
+
+const patientFaq = [
+  { q: 'Do I need to download an app?', a: 'No. Your token opens in your phone browser. Your mobile number is your sign-in.' },
+  { q: 'What if I do not have a smartphone?', a: 'The clinic desk still gives walk-in tokens. Qlinik works alongside the existing system.' },
+  { q: 'How do I know when to leave home?', a: 'Your token page shows a time based on the queue pace. You can also turn on push alerts.' },
+  { q: 'Is my medical information stored?', a: 'No. Qlinik holds your place in line - name, mobile and token. No diagnosis or history.' },
+  { q: 'Can I book for someone else?', a: 'Yes. Enter their name and your mobile number. You get the alerts and hand them the token.' },
+];
+
 /** `/`: for patients, who are most visitors. Clinics get a sub-CTA to /clinics. */
 export function HomePage() {
   useTop('Qlinik · Book your clinic token from home');
@@ -45,6 +54,7 @@ export function HomePage() {
         </Suspense>
         <Features title={['Your place in line,', ' in your pocket']} items={patientFeatures} />
         <Steps title="From QR poster to “you’re next” in four steps" items={patientSteps} />
+        <FAQ items={patientFaq} />
         <section className="cta">
           <div>
             <h2>Run a clinic?</h2>
@@ -182,6 +192,25 @@ export function Steps({ title, items }: { title: string; items: { title: string;
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+
+export function FAQ({ items }: { items: { q: string; a: string }[] }) {
+  return (
+    <section id="faq" className="faq">
+      <div className="sec-head">
+        <h2>Common questions</h2>
+      </div>
+      <dl className="faq-list">
+        {items.map((f) => (
+          <details key={f.q} className="faq-item">
+            <summary>{f.q}</summary>
+            <dd>{f.a}</dd>
+          </details>
+        ))}
+      </dl>
     </section>
   );
 }
