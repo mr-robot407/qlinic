@@ -34,16 +34,21 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   );
 }
 
-export function Brand({ to = '/' }: { to?: string }) {
-  return (
+/**
+ * The Q-token plus the name. `/` is served by the marketing entry, not the SPA router, so
+ * links to it must be real document links: a router <Link> would navigate client-side to a
+ * route that no longer exists and render the 404 page instead.
+ */
+export function Brand({ to = '/', variant = 'dark' }: { to?: string; variant?: 'dark' | 'light' }) {
+  const logo = variant === 'light' ? '/brand/logo-white.svg' : '/brand/logo.svg';
+  const inner = <img src={logo} alt="Qlinik" className="brand-logo" />;
+  return to.startsWith('/') && !to.startsWith('//') && to !== '/' ? (
     <Link to={to} className="brand">
-      <span className="mark" aria-hidden>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round">
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m16 16 4 4" />
-        </svg>
-      </span>
-      Qlinik
+      {inner}
     </Link>
+  ) : (
+    <a href={to} className="brand">
+      {inner}
+    </a>
   );
 }

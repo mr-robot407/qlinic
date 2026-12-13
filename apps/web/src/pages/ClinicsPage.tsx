@@ -32,7 +32,6 @@ export default function ClinicsPage() {
       </Nav>
       <main className="home" id="main">
         <Hero
-          label="For clinics in Srinagar"
           title="Your patients wait at home, not on your bench"
           lede="Patients book a token from their phone, watch the queue move and get an alert when it’s time to leave. Your receptionist runs the line from one screen."
           visual={<ConsoleShot />}
@@ -40,7 +39,7 @@ export default function ClinicsPage() {
           <a className="btn primary lg" href="#contact">Set up your clinic <Icon name="arrowRight" /></a>
           <a className="btn lg" href="#how">See how it works</a>
         </Hero>
-        <Features label="Features" title="Built for one doctor, one receptionist and a full waiting room" items={clinicFeatures} />
+        <Features title="Built for one doctor, one receptionist and a full waiting room" items={clinicFeatures} />
         <Steps title="From QR poster to “you’re next” in four steps" items={clinicSteps} />
         <Contact />
         <Footer />
@@ -158,10 +157,12 @@ function Contact() {
   return (
     <section id="contact" className="contact">
       <div className="contact-copy">
-        <span className="label">Set up your clinic</span>
         <h2>Give your waiting room its time back</h2>
         <p>Free for the first month. We set Qlinik up at your clinic and train your receptionist. Leave your number and we’ll call to arrange a visit.</p>
-        <a className="text-link" href="mailto:hello@qlinik.in"><Icon name="mail" />hello@qlinik.in</a>
+        <div className="contact-links">
+          <a className="text-link" href="https://wa.me/919906128524"><Icon name="phone" />WhatsApp</a>
+          <a className="text-link" href="mailto:hello@qlinik.in"><Icon name="mail" />hello@qlinik.in</a>
+        </div>
       </div>
 
       {sent ? (

@@ -46,7 +46,6 @@ export function Directory() {
   return (
     <section id="find" className="find">
       <div className="sec-head">
-        <span className="label">Clinics on Qlinik</span>
         <h2>Find your doctor</h2>
       </div>
 

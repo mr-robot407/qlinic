@@ -1,0 +1,17 @@
+[
+  {
+    "source": "/",
+    "target": "/home.html",
+    "status": "200"
+  },
+  {
+    "source": "</^\\/privacy\\/?$/>",
+    "target": "/privacy.html",
+    "status": "200"
+  },
+  {
+    "source": "</^[^.]+$|\\.(?!(css|gif|ico|jpg|jpeg|js|png|txt|xml|svg|webp|woff|woff2|ttf|map|json|webmanifest|glb|avif)$)([^.]+$)/>",
+    "target": "/index.html",
+    "status": "200"
+  }
+]

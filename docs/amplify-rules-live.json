@@ -1,0 +1,7 @@
+[
+    {
+        "source": "</^[^.]+$|\\.(?!(css|gif|ico|jpg|jpeg|js|png|txt|xml|svg|webp|woff|woff2|ttf|map|json|webmanifest|glb)$)([^.]+$)/>",
+        "target": "/index.html",
+        "status": "200"
+    }
+]

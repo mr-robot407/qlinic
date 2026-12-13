@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-13T13:42:48.317Z",
+        "reason": "user confirmed: brand brief section 2 specifies Inter 400/500/600 for body text, self-hosted, and sets brand fonts above skill guidance in the precedence order"
+      }
+    ]
+  }
+}

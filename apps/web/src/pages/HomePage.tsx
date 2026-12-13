@@ -1,7 +1,26 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Brand, Icon, type IconName } from '../components/Icon';
 import { clinicDate } from '../lib/queue';
+
+/** Scroll-triggered reveal: adds 'revealed' class when element enters viewport */
+function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el?.classList.add('revealed');
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries[0]?.isIntersecting) { el.classList.add('revealed'); observer.disconnect(); } },
+      { threshold: 0.15, rootMargin: '0px 0px -60px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return ref;
+}
 
 // Below the hero, so it loads as its own chunk and keeps the main bundle flat.
 const Directory = lazy(() => import('../components/Directory').then((m) => ({ default: m.Directory })));
@@ -22,6 +41,15 @@ const patientSteps = [
   { title: 'Arrive', body: 'An alert lands a few patients before your turn. No phone? The desk still gives walk-in tokens.' },
 ];
 
+
+const patientFaq = [
+  { q: 'Do I need to download an app?', a: 'No. Your token opens in your phone browser. Your mobile number is your sign-in.' },
+  { q: 'What if I do not have a smartphone?', a: 'The clinic desk still gives walk-in tokens. Qlinik works alongside the existing system.' },
+  { q: 'How do I know when to leave home?', a: 'Your token page shows a time based on the queue pace. You can also turn on push alerts.' },
+  { q: 'Is my medical information stored?', a: 'No. Qlinik holds your place in line - name, mobile and token. No diagnosis or history.' },
+  { q: 'Can I book for someone else?', a: 'Yes. Enter their name and your mobile number. You get the alerts and hand them the token.' },
+];
+
 /** `/`: for patients, who are most visitors. Clinics get a sub-CTA to /clinics. */
 export function HomePage() {
   useTop('Qlinik · Book your clinic token from home');
@@ -35,8 +63,7 @@ export function HomePage() {
       <main className="home" id="main">
         <MyToken />
         <Hero
-          label="Clinic tokens on your phone"
-          title="Wait at home, not on the clinic bench"
+          title={['Wait at home,', ' not on the clinic bench']}
           lede="Book a token from your phone, watch the queue move and get an alert when it’s time to leave. No app to install."
         >
           <HeroSearch />
@@ -44,18 +71,10 @@ export function HomePage() {
         <Suspense fallback={<section id="find" className="find" />}>
           <Directory />
         </Suspense>
-        <Features label="What you get" title="Your place in line, in your pocket" items={patientFeatures} />
+        <Features title={['Your place in line,', ' in your pocket']} items={patientFeatures} />
         <Steps title="From QR poster to “you’re next” in four steps" items={patientSteps} />
-        <section className="cta">
-          <div>
-            <h2>Run a clinic?</h2>
-            <p>Give your waiting room its time back. Free for the first month. We set Qlinik up at your clinic and train your receptionist.</p>
-          </div>
-          <div className="hero-cta">
-            <Link className="btn primary lg" to="/clinics">Qlinik for clinics <Icon name="arrowRight" /></Link>
-            <Link className="btn lg" to="/console">Clinic sign-in</Link>
-          </div>
-        </section>
+        <FAQ items={patientFaq} />
+        <ClinicCTA />
         <Footer />
       </main>
     </>
@@ -126,12 +145,12 @@ export function Nav({ children }: { children: ReactNode }) {
   );
 }
 
-export function Hero({ label, title, lede, children, visual }: { label: string; title: string; lede: string; children: ReactNode; visual?: ReactNode }) {
+export function Hero({ title, lede, children, visual }: { title: [string, string] | string; lede: string; children: ReactNode; visual?: ReactNode }) {
+  const [t1, t2] = Array.isArray(title) ? title : [title, ''];
   return (
     <section className="home-hero">
       <div>
-        <span className="label">{label}</span>
-        <h1>{title}</h1>
+        <h1>{t1}{t2 && <span className="accent">{t2}</span>}</h1>
         <p className="lede">{lede}</p>
         <div className="hero-cta">{children}</div>
       </div>
@@ -148,16 +167,17 @@ export function Hero({ label, title, lede, children, visual }: { label: string; 
   );
 }
 
-export function Features({ label, title, items }: { label: string; title: string; items: Item[] }) {
+export function Features({ title, items }: { title: [string, string] | string; items: Item[] }) {
+  const [t1, t2] = Array.isArray(title) ? title : [title, ''];
+  const ref = useReveal<HTMLElement>();
   return (
-    <section id="features">
+    <section id="features" ref={ref} data-reveal>
       <div className="sec-head">
-        <span className="label">{label}</span>
-        <h2>{title}</h2>
+        <h2>{t1}{t2 && <span className="accent">{t2}</span>}</h2>
       </div>
       <div className="feat-list">
-        {items.map((f) => (
-          <article key={f.title} className="feat">
+        {items.map((f, i) => (
+          <article key={f.title} className="feat" data-reveal-delay={i % 4}>
             <Icon name={f.icon} size={18} />
             <h3>{f.title}</h3>
             <p>{f.body}</p>
@@ -169,21 +189,56 @@ export function Features({ label, title, items }: { label: string; title: string
 }
 
 export function Steps({ title, items }: { title: string; items: { title: string; body: string }[] }) {
+  const ref = useReveal<HTMLElement>();
   return (
-    <section id="how">
+    <section id="how" ref={ref} data-reveal>
       <div className="sec-head">
-        <span className="label">How it works</span>
         <h2>{title}</h2>
       </div>
       <ol className="steps">
         {items.map((s, i) => (
-          <li key={s.title} className="step">
-            <span className="num">0{i + 1}</span>
+          <li key={s.title} className="step" data-reveal-delay={i}>
             <b>{s.title}</b>
             <p>{s.body}</p>
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+
+export function FAQ({ items }: { items: { q: string; a: string }[] }) {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section id="faq" className="faq" ref={ref} data-reveal>
+      <div className="sec-head">
+        <h2>Common questions</h2>
+      </div>
+      <dl className="faq-list">
+        {items.map((f, i) => (
+          <details key={f.q} className="faq-item" data-reveal-delay={Math.min(i, 4)}>
+            <summary>{f.q}</summary>
+            <dd>{f.a}</dd>
+          </details>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function ClinicCTA() {
+  const ref = useReveal<HTMLElement>();
+  return (
+    <section className="cta" ref={ref} data-reveal>
+      <div>
+        <h2>Run a clinic?</h2>
+        <p>Give your waiting room its time back. Free for the first month. We set Qlinik up at your clinic and train your receptionist.</p>
+      </div>
+      <div className="hero-cta">
+        <Link className="btn primary lg" to="/clinics">Qlinik for clinics <Icon name="arrowRight" /></Link>
+        <Link className="btn lg" to="/console">Clinic sign-in</Link>
+      </div>
     </section>
   );
 }
@@ -209,8 +264,9 @@ export function Footer() {
         </div>
         <div>
           <b>Contact</b>
+          <a href="https://wa.me/919906128524">WhatsApp</a>
           <a href="mailto:hello@qlinik.in">hello@qlinik.in</a>
-          <span>Srinagar, Kashmir</span>
+          <a href="https://instagram.com/qlinik.in">@qlinik.in</a>
         </div>
       </nav>
       <span className="foot-copy">© {new Date().getFullYear()} Qlinik</span>
