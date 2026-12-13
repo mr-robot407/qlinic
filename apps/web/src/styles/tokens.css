@@ -1,27 +1,28 @@
 /* Brand primitives from brand/kit. Semantic aliases (--bg, --fg, --accent) stay in
    styles.css and are re-pointed at these in slice 2. Nothing here changes layout. */
 :root {
-  /* Colour. Saffron is an accent, never a large fill. On light surfaces use
-     --saffron-deep, which clears 3:1; --saffron is for dark surfaces only. */
+  /* Colour per brief. Saffron accents on navy only; saffron-deep for text on light. */
   --navy: #1b2b4b;
-  --navy-deep: #16233d;
+  --navy-2: #24375c;
+  --mist: #f4f6fa;
+  --mist-2: #eef1f6;
+  --line: #dde3ec;
   --saffron: #f5a524;
-  --saffron-deep: #c27a00;
-  --mist: #eef1f6;
+  --saffron-deep: #b06e00;
   --white: #ffffff;
-  --ink-deep: #0b2622;
 
   /* Type. Sora displays, Inter reads. Both self-hosted, see fonts.css. */
   --font-display: 'Sora', 'Sora Fallback', system-ui, sans-serif;
   --font-body: 'Inter', 'Inter Fallback', system-ui, sans-serif;
 
+  /* Type scale per brief: h1 72→40, h2 48→30, h3 26→20, body 18→16, small 14 min */
   --step--1: 0.875rem;
-  --step-0: 1rem;
-  --step-1: 1.125rem;
-  --step-2: 1.375rem;
-  --step-3: 1.75rem;
-  --step-4: 2.25rem;
-  --step-5: clamp(2.5rem, 1.6rem + 4vw, 4rem);
+  --step-0: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --step-1: clamp(1.125rem, 1rem + 0.5vw, 1.25rem);
+  --step-2: clamp(1.25rem, 1rem + 1vw, 1.625rem);
+  --step-3: clamp(1.5rem, 1.25rem + 1.25vw, 2rem);
+  --step-4: clamp(1.875rem, 1.25rem + 2.5vw, 3rem);
+  --step-5: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
 
   /* Brief: never tighter than -0.04em. */
   --tracking-display: -0.03em;

@@ -26,9 +26,9 @@
   --warn-soft: rgba(226, 181, 90, 0.12);
   --bad: #e5484d;
   --bad-soft: rgba(229, 72, 77, 0.12);
-  --paper: #f6efe1;
-  --paper-ink: #2a241c;
-  --paper-muted: #6b6052;
+  --paper: var(--mist);
+  --paper-ink: var(--navy);
+  --paper-muted: var(--navy-2);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a847a' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --paper-line: rgba(42, 36, 28, 0.16);
   --lift: inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -144,7 +144,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: var(--t
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 36px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg);
-  padding: 8px 16px; border-radius: 8px; font-weight: 500; font-size: 14px;
+  padding: 8px 16px; border-radius: var(--radius-pill); font-weight: 500; font-size: 14px;
   box-shadow: var(--lift); text-decoration: none; white-space: nowrap;
   transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), opacity 150ms var(--ease), transform 150ms var(--ease);
 }
@@ -155,7 +155,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: var(--t
 .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--fg-2); }
 .btn.ghost:hover:not(:disabled) { color: var(--fg); background: var(--surface-2); }
 .btn.danger { color: var(--bad); }
-.btn.lg { min-height: 44px; padding: 12px 20px; font-size: 15px; border-radius: 10px; }
+.btn.lg { min-height: 44px; padding: 12px 24px; font-size: 15px; border-radius: var(--radius-pill); }
 .btn[aria-pressed='true'] { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 a.btn { color: var(--fg); }
@@ -349,6 +349,23 @@ tr.past td { color: var(--muted); }
 .nav-links { display: flex; align-items: center; gap: 4px; }
 .nav-links .text-link { color: var(--fg-2); font-size: 14px; padding: 8px 12px; border-radius: 8px; background-origin: content-box; }
 .nav-links .text-link:hover { color: var(--fg); }
+/* Light theme for home/marketing pages */
+body:has(.home) {
+  --bg: var(--mist);
+  --fg: var(--navy);
+  --fg-2: var(--navy-2);
+  --primary: var(--navy);
+  --primary-ink: var(--white);
+  --surface: var(--white);
+  --surface-2: var(--mist-2);
+  --line: var(--line);
+  --line-strong: var(--line);
+  --accent: var(--saffron-deep);
+  background: var(--bg);
+  color: var(--fg);
+}
+body:has(.home) .btn.primary { background: var(--saffron); border-color: var(--saffron); color: var(--navy); }
+body:has(.home) .btn.primary:hover:not(:disabled) { background: var(--saffron); opacity: 0.9; }
 .home { max-width: 1120px; margin: 0 auto; padding: 0 max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 128px; }
 .home-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; align-items: center; min-height: calc(100vh - 64px); max-height: 880px; padding: 64px 0; }
 .home-hero .label { font-size: 14px; }
