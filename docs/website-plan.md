@@ -213,3 +213,18 @@ must not touch it — that proof moves to Phase E, after you approve a deploy.
 | — | 90-day TTL on tokens (spec §11), a separate backend decision |
 
 Slices 0–5 are unblocked.
+
+---
+
+## Verified against the live Amplify app (2026-12-13)
+
+Pulled with `aws amplify get-app`, saved to `docs/amplify-rules-live.json`.
+
+1. **The live rule set is exactly one catch-all**, matching `CLAUDE.md`. Its extension
+   whitelist has **no `avif`** and **no `html`**, confirming review findings #5 and #3.
+   Because there is only one rule, "place the new rule above the catch-all" means inserting
+   at index 0 — the console appends, so the order must be set explicitly.
+2. **`main` has `enableAutoBuild: true`** — a push to `main` deploys. Confirmed, not assumed.
+3. **`website-uplift` is not a connected branch** (only `main` is), so pushing this branch
+   would not trigger a deploy. The no-push guardrail still stands, but the blast radius of
+   an accidental push is lower than feared.
