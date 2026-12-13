@@ -32,7 +32,6 @@ export default function ClinicsPage() {
       </Nav>
       <main className="home" id="main">
         <Hero
-          label="For clinics in Srinagar"
           title="Your patients wait at home, not on your bench"
           lede="Patients book a token from their phone, watch the queue move and get an alert when it’s time to leave. Your receptionist runs the line from one screen."
           visual={<ConsoleShot />}
@@ -40,7 +39,7 @@ export default function ClinicsPage() {
           <a className="btn primary lg" href="#contact">Set up your clinic <Icon name="arrowRight" /></a>
           <a className="btn lg" href="#how">See how it works</a>
         </Hero>
-        <Features label="Features" title="Built for one doctor, one receptionist and a full waiting room" items={clinicFeatures} />
+        <Features title="Built for one doctor, one receptionist and a full waiting room" items={clinicFeatures} />
         <Steps title="From QR poster to “you’re next” in four steps" items={clinicSteps} />
         <Contact />
         <Footer />

@@ -35,7 +35,6 @@ export function HomePage() {
       <main className="home" id="main">
         <MyToken />
         <Hero
-          label="Clinic tokens on your phone"
           title={['Wait at home,', ' not on the clinic bench']}
           lede="Book a token from your phone, watch the queue move and get an alert when it’s time to leave. No app to install."
         >
@@ -44,7 +43,7 @@ export function HomePage() {
         <Suspense fallback={<section id="find" className="find" />}>
           <Directory />
         </Suspense>
-        <Features label="What you get" title={['Your place in line,', ' in your pocket']} items={patientFeatures} />
+        <Features title={['Your place in line,', ' in your pocket']} items={patientFeatures} />
         <Steps title="From QR poster to “you’re next” in four steps" items={patientSteps} />
         <section className="cta">
           <div>
@@ -126,12 +125,11 @@ export function Nav({ children }: { children: ReactNode }) {
   );
 }
 
-export function Hero({ label, title, lede, children, visual }: { label: string; title: [string, string] | string; lede: string; children: ReactNode; visual?: ReactNode }) {
+export function Hero({ title, lede, children, visual }: { title: [string, string] | string; lede: string; children: ReactNode; visual?: ReactNode }) {
   const [t1, t2] = Array.isArray(title) ? title : [title, ''];
   return (
     <section className="home-hero">
       <div>
-        <span className="label">{label}</span>
         <h1>{t1}{t2 && <span className="accent">{t2}</span>}</h1>
         <p className="lede">{lede}</p>
         <div className="hero-cta">{children}</div>
@@ -149,12 +147,11 @@ export function Hero({ label, title, lede, children, visual }: { label: string; 
   );
 }
 
-export function Features({ label, title, items }: { label: string; title: [string, string] | string; items: Item[] }) {
+export function Features({ title, items }: { title: [string, string] | string; items: Item[] }) {
   const [t1, t2] = Array.isArray(title) ? title : [title, ''];
   return (
     <section id="features">
       <div className="sec-head">
-        <span className="label">{label}</span>
         <h2>{t1}{t2 && <span className="accent">{t2}</span>}</h2>
       </div>
       <div className="feat-list">
@@ -174,13 +171,12 @@ export function Steps({ title, items }: { title: string; items: { title: string;
   return (
     <section id="how">
       <div className="sec-head">
-        <span className="label">How it works</span>
         <h2>{title}</h2>
       </div>
       <ol className="steps">
         {items.map((s, i) => (
           <li key={s.title} className="step">
-            <span className="num">0{i + 1}</span>
+            
             <b>{s.title}</b>
             <p>{s.body}</p>
           </li>
