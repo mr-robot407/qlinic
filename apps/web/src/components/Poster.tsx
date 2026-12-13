@@ -50,24 +50,34 @@ function draw(canvas: HTMLCanvasElement, clinic: PublicClinic, url: string) {
     g.fillText(text, x, y);
   };
 
-  // Qlinik logo at top
+  // Qlinik logo at top - icon + wordmark centered as a unit
   const logoY = 140;
-  const logoSize = 80;
+  const logoSize = 64;
+  const logoGap = 16;
+  g.font = '700 56px "Sora", sans-serif';
+  const wordmarkW = g.measureText('qlinik').width;
+  const totalLogoW = logoSize + logoGap + wordmarkW;
+  const logoX = (W - totalLogoW) / 2;
+
+  // Icon box
   g.fillStyle = NAVY;
   g.beginPath();
-  g.roundRect(W / 2 - logoSize / 2, logoY - logoSize / 2, logoSize, logoSize, 20);
+  g.roundRect(logoX, logoY - logoSize / 2, logoSize, logoSize, 16);
   g.fill();
+  // Search icon inside
   g.strokeStyle = WHITE;
-  g.lineWidth = 7;
+  g.lineWidth = 5;
   g.lineCap = 'round';
   g.beginPath();
-  g.arc(W / 2 - 5, logoY - 5, 18, 0, Math.PI * 2);
-  g.moveTo(W / 2 + 10, logoY + 10);
-  g.lineTo(W / 2 + 22, logoY + 22);
+  g.arc(logoX + logoSize / 2 - 6, logoY - 6, 14, 0, Math.PI * 2);
+  g.moveTo(logoX + logoSize / 2 + 6, logoY + 6);
+  g.lineTo(logoX + logoSize / 2 + 14, logoY + 14);
   g.stroke();
-  g.font = '700 64px "Sora", sans-serif';
+  // Wordmark
   g.fillStyle = NAVY;
-  g.fillText('qlinik', W / 2 + 70, logoY + 20);
+  g.textAlign = 'left';
+  g.fillText('qlinik', logoX + logoSize + logoGap, logoY + 18);
+  g.textAlign = 'center';
 
   // Headline: "Leave home when it's your turn."
   let y = 310;
@@ -141,7 +151,28 @@ function draw(canvas: HTMLCanvasElement, clinic: PublicClinic, url: string) {
   g.font = '400 28px "Inter", sans-serif';
   g.fillStyle = 'rgba(255,255,255,0.8)';
   g.fillText('hello@qlinik.in', W - 80, footerY + 70);
-  g.fillText('@qlinik.in', W - 80, footerY + 110);
+
+  // Instagram icon + handle
+  const igText = '@qlinik.in';
+  const igTextW = g.measureText(igText).width;
+  const igIconSize = 24;
+  const igGap = 10;
+  const igX = W - 80 - igTextW - igGap - igIconSize;
+  const igY = footerY + 102;
+  // Instagram icon: rounded rect with circle and dot
+  g.strokeStyle = 'rgba(255,255,255,0.8)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(igX, igY, igIconSize, igIconSize, 6);
+  g.stroke();
+  g.beginPath();
+  g.arc(igX + igIconSize / 2, igY + igIconSize / 2, 7, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.8)';
+  g.beginPath();
+  g.arc(igX + igIconSize - 5, igY + 5, 2.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillText(igText, W - 80, footerY + 110);
 }
 
 /** The clinic's QR poster: preview, print or save as PDF, or save as a photo. */
