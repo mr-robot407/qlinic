@@ -396,36 +396,40 @@ function TokenView(props: { clinic: PublicClinic; snapshot: Snapshot; me: Patien
     }
   };
 
+  const nearbyTokens = waiting ? [me.no - 2, me.no - 1, me.no].filter((n) => n > 0) : [];
+  const timeToLeave = waiting && leaveBy <= now;
+  const minToTurn = waiting ? Math.max(0, Math.round((eta - now) / 60_000)) : 0;
+
   return (
     <div className="stack">
-      <span className="label">{clinic.doctorName} · {clinic.area}</span>
-      <div className={`ticket ${status === 'serving' ? 'turn' : ''}`}>
-        <div className="ticket-top">
-          <div>
-            <span className="label">Your token</span>
-            <div className="token-no">{me.no}</div>
-          </div>
-          {pill}
+      <div className={`token-card ${status === 'serving' ? 'turn' : ''}`}>
+        <div className="token-header">
+          <span className="token-clinic">{clinic.doctorName}</span>
+          <span className="token-label">Your OPD token</span>
         </div>
-        <div className="perf" />
-        <div className="stats">
-          <div className="stat"><span className="s">Now serving</span><span className="v"><span key={snapshot.servingNo ?? 'none'} className="tick">{snapshot.servingNo ?? '—'}</span></span></div>
-          <div className="stat"><span className="s">Ahead of you</span><span className="v"><span key={waiting ? ahead : 'none'} className="tick">{waiting ? ahead : '—'}</span></span></div>
+        <div className="token-hero">
+          <div className="token-number"><span key={me.no} className="tick">{String(me.no).padStart(2, '0')}</span></div>
+          {waiting && (
+            <button className={`token-action ${timeToLeave ? 'urgent' : ''}`} disabled>
+              {timeToLeave ? 'Time to leave home' : ahead === 0 ? "You're next" : `${ahead} ahead of you`}
+            </button>
+          )}
+          {status === 'serving' && <span className="token-action urgent">Your turn now</span>}
+          {status === 'done' && <span className="token-action done">Visit complete</span>}
+          {status === 'noshow' && <span className="token-action missed">Turn missed</span>}
         </div>
         {waiting && (
-          <>
-            <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Queue progress"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
-            <div className="eta">
-              <div><span className="label">Expected around</span><span className="v">{clock(eta)}</span></div>
-              <div><span className="label">Leave home by</span><span className="v">{leaveBy <= now ? 'Now' : clock(leaveBy)}</span></div>
-            </div>
-            <div className="field">
-              <label htmlFor="travel">Travel time to the clinic</label>
-              <select id="travel" className="input" value={travel} onChange={(e) => { setTravel(Number(e.target.value)); store.set('qlinic.travel', e.target.value); }}>
-                {[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutes</option>)}
-              </select>
-            </div>
-          </>
+          <div className="token-eta">
+            <p><strong>{ahead} {ahead === 1 ? 'person' : 'people'}</strong> ahead of you</p>
+            <p>About <strong>{minToTurn} min</strong> to your turn</p>
+          </div>
+        )}
+        {nearbyTokens.length > 0 && (
+          <div className="token-chips">
+            {nearbyTokens.map((n) => (
+              <span key={n} className={`token-chip ${n === me.no ? 'current' : ''}`}>{String(n).padStart(2, '0')}</span>
+            ))}
+          </div>
         )}
       </div>
       {banner}
