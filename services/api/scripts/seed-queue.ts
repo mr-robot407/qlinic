@@ -58,11 +58,18 @@ async function main() {
       }
     }
 
-    // Set first token to serving
+    // Call first patient using proper advance flow
     const tokens = await repo.listTokens(clinicId, date);
     const firstWaiting = tokens.find((t) => t.status === 'waiting');
     if (firstWaiting) {
-      await repo.updateToken(clinicId, date, firstWaiting.no, { status: 'serving' });
+      await repo.advance({
+        clinicId,
+        date,
+        fromNo: null,
+        toNo: firstWaiting.no,
+        outcome: 'done',
+        now,
+      });
     }
 
     console.log(`  ${clinicId}: ${tokens.length} patients, now serving #${firstWaiting?.no ?? '-'}`);
