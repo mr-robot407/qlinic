@@ -12,9 +12,11 @@ for this is more machinery than the check is worth.
 import sys
 from playwright.sync_api import sync_playwright
 
-ROUTES = ["/", "/clinics", "/c/demo-clinic", "/console", "/tv/demo-clinic", "/no-such-page"]
+ROUTES = ["/", "/clinics", "/c/dr-example", "/console", "/tv/demo-clinic", "/no-such-page"]
 BASE = "http://localhost:4317"
-EXPECT_INDEXABLE = {"/", "/clinics", "/c/demo-clinic"}
+# /c/demo-* is seeded demo data and RouteMeta marks it noindex on purpose, so the indexable
+# example must be a non-demo slug.
+EXPECT_INDEXABLE = {"/", "/clinics", "/c/dr-example"}
 
 fails = []
 with sync_playwright() as p:

@@ -85,24 +85,77 @@ where the brief wants it anyway. A is kept as the entrance moment inside C.
 
 ### 3b. Rendering architecture (my call — the brief handed me the how)
 
-**Chosen: Vite multi-page build.**
+> **Revised after adversarial review.** My first design moved the SPA to `app.html` and put
+> the marketing page at `index.html`. The reviewer showed that breaks four separate things.
+> The entry points are now **inverted**, which dissolves most of them.
 
-- `index.html` → the marketing page. Authored in React/TSX, rendered to **static HTML at
-  build time** with `react-dom/server`, shipping **no React at runtime**. Three small vanilla
-  islands: mobile nav toggle, FAQ disclosure, waitlist form.
-- `app.html` → the existing SPA, unchanged, for `/clinics`, `/c/<slug>`, `/console`,
-  `/tv/<slug>`.
-- Amplify rewrites: app routes → `/app.html` (200); `/` serves the static landing.
+**Chosen: Vite multi-page build, SPA keeps `index.html`.**
 
-*Rejected:* prerendering the SPA per-route (vite-prerender-plugin or Vike). The current
-catch-all rewrite serves `index.html` for every unknown path, so a single prerendered
-`index.html` would flash marketing markup on `/c/<slug>` before React replaced it, and
-per-route rewrites would have to be hand-maintained on the Amplify app. Splitting the entry
-points removes the conflict instead of managing it.
+- **`index.html` stays the SPA entry, unchanged.** The Amplify catch-all keeps resolving to
+  it, so every app route, every trailing-slash variant and every unknown path behave exactly
+  as they do today.
+- **`home.html` is the new marketing page.** Authored in React/TSX, rendered to **static HTML
+  at build time** with `react-dom/server`, shipping **no React at runtime**. Four small
+  vanilla islands: mobile nav, FAQ disclosure, the two forms, and service-worker
+  registration.
+- **One new Amplify rule:** `/` → `/home.html` (200), placed **above** the catch-all.
 
-*Trade:* two entry points to keep in step, and shared components must stay framework-pure.
-In exchange, the landing page's JavaScript budget drops from ~200 KB to a few KB, which is
-what actually buys the LCP target.
+**Why inverted beats the original:**
+
+| Problem with `app.html` | Inverted |
+|---|---|
+| Rules and code deploy at different times, so app routes 404 or serve marketing during the window | Either order degrades only `/`. App routes never break |
+| Catch-all would serve the no-React marketing page for unknown paths, so soft 404s lose `RouteMeta`'s `noindex` and `NotFound` becomes unreachable | Unknown paths still reach the SPA, `NotFound` and `noindex` keep working |
+| `/console/`, `/tv/<slug>/` and other trailing-slash forms fall through to marketing | Catch-all handles them as today |
+| Four hand-maintained console rules — the very thing §3b used to reject the alternative | One rule |
+
+*Rejected:* prerendering the SPA in place (vite-prerender-plugin, Vike). A prerendered
+`index.html` is served for every unknown path by the catch-all, so `/c/<slug>` would flash
+marketing markup before React replaced it.
+
+*Trade:* two entry points to keep in step, and `/` is the only route whose rule must be
+right. In exchange the landing page's JS budget drops from ~200 KB to a few KB, which is what
+actually buys the LCP target.
+
+**Deploy sequence (no window where app routes break):**
+1. Push code. `home.html` is built and reachable but unreferenced; `/` still serves the old
+   SPA landing. Nothing changes for users.
+2. Verify `https://qlinik.in/home.html` renders.
+3. Add the `/` → `/home.html` rule **above** the catch-all. Amplify's console appends new
+   rules at the end by default; appended below the catch-all it would be dead.
+4. Verify `/`, then an app route, then an unknown path.
+
+Rollback is deleting one rule.
+
+### 3c. Consequences the review surfaced (all now in the plan)
+
+- **`Brand` renders `<Link to="/">`** (`components/Icon.tsx:37`), used on `/console`,
+  `/c/<slug>` and `NotFound`. With `/` outside the router that becomes a client-side
+  navigation to nothing — the logo turns into a 404 button on every app screen. `Brand` and
+  `NotFound`'s "Back to home" become `<a href="/">`.
+- **`HomePage.tsx` is not just the landing page.** `ClinicsPage.tsx:5` imports `Features`,
+  `Footer`, `Hero`, `Nav`, `Steps` and `useTop` from it, and those use `useLocation` and
+  react-router `<Link>`, so `renderToStaticMarkup` throws on them. The marketing page gets
+  its **own** components; `HomePage.tsx` stays where it is, serving `/clinics`, until that
+  page is restyled separately.
+- **AVIF is not in the Amplify rewrite whitelist**, so `/img/x.avif` is rewritten to HTML and
+  silently fails to decode while passing every local check. `avif` must be added to the rule,
+  or we ship WebP only.
+- **The kit manifest is not a drop-in.** `brand/kit/web/site.webmanifest` has no `start_url`,
+  `scope`, `short_name` or `description`. Replacing the current file wholesale gives a
+  patient who installs from `/c/<slug>` an app scoped to `/c/`, so `/` and `/console` would
+  open outside it. We **merge**: kit icons and colours into the existing manifest, keeping
+  `start_url`, `scope`, `short_name`, `description` and the served filename
+  `manifest.webmanifest`.
+- **`Poster.tsx` hardcodes the old fonts in canvas strings** (`'Instrument Sans'`,
+  `'Geist Mono'`, and a `document.fonts.load` call). Removing those families silently
+  degrades the printed QR poster. The font swap includes this file.
+- **`sw.js`'s empty `fetch` listener is not dead code.** It is a live listener in a
+  registered production service worker and is the usual way to satisfy Chrome's
+  installability criterion. It stays until installability is verified without it.
+- **Long cache headers must not cover `/sw.js` or `public/fonts/`.** Neither is
+  content-hashed, so `immutable` would pin a service worker and the font files
+  indefinitely. Cache rules target `/assets/*` only.
 
 ---
 
@@ -195,19 +248,28 @@ not a toast that vanishes.
 
 ---
 
-## 6. Waitlist and pilot backend (needs your nod)
+## 6. Waitlist and pilot backend (approved)
 
-Patients joining a waitlist and clinics requesting a pilot are the same shape as the existing
-lead: they already store to DynamoDB and email `hello@qlinik.in` over SNS.
+**Decision:** reuse `Lead` and `POST /public/leads`. Add `kind: 'clinic' | 'patient'` plus
+optional `city` and `clinicName`. Keep the honeypot. Add rate limiting.
 
-**Proposed:** extend `Lead` with `kind: 'clinic' | 'patient'`, make `clinic` required only
-when `kind === 'clinic'`, and reuse `POST /public/leads`, its honeypot, validation and SNS
-notification. One field, no new endpoint, no new table, notifications work on day one.
+> **Revised after review.** I described this as "one field… notifications work on day one".
+> That was wrong. It is four edits, because `submitLead` is not as generic as it looks.
 
-*Alternative:* a separate `POST /public/waitlist`. Cleaner separation, duplicates validation
-and notification for no benefit I can see.
+| # | Edit | Why it is required |
+|---|---|---|
+| 1 | `kind`, `city`, `clinicName` on `Lead` and in `submitLead` | the decision |
+| 2 | Make `clinic` conditional | `service.ts:136` requires `clinic` unconditionally (2–120 chars). The waitlist collects name + mobile only, so today it would 400 with "the clinic or doctor's name" shown to a patient |
+| 3 | Branch the SNS subject | it is `` `Qlinik: ${lead.clinic} asked for a call` ``, which becomes "Qlinik: undefined asked for a call" for a patient |
+| 4 | Move the honeypot check **before** validation | `service.ts:144` runs it after. A bot that trips the honeypot *and* sends a bad phone gets a 400 instead of the silent OK, which tells it which field validates. Pre-existing, cheap to fix while we are here |
 
-This is a backend change, so I am not assuming it. Say which.
+**Rate limiting:** the endpoint moves from a quiet clinic page to a prerendered public
+landing page with two forms. Per-IP throttle at the API Gateway route, plus a minimum
+submit interval client-side. Rate limiting is a new contract line (G6).
+
+**Ordering constraint:** these forms collect mobile numbers, so the privacy page must ship
+in the same release, not after it. Collecting PII behind a dead privacy link is a real
+exposure, not a tidiness problem.
 
 ---
 
@@ -233,11 +295,39 @@ This is a backend change, so I am not assuming it. Say which.
 - Screenshot framing for the "how it works" steps.
 - Whether the logo reveal is CSS 3D or Lottie — decided after a timing spike; CSS first.
 
-## 9. Open, needs you
+## 9. Decisions taken (2026-12-13)
 
-1. Waitlist backend: the `kind` field, or a separate endpoint (§6).
-2. Clinic pilot CTA: form only, or form + WhatsApp? If WhatsApp, the number.
-3. Instagram and Facebook URLs for "built in public".
-4. Privacy page: text, or a placeholder page for now.
-5. Positioning: differentiate on the leave-home alert (my recommendation), or compete
-   head-on with ShifaLink's live-queue framing (§2).
+1. **Waitlist backend:** reuse `Lead` / `/public/leads` with `kind`, optional `city` and
+   `clinicName`. Honeypot kept, rate limiting added. See §6.
+2. **Clinic pilot CTA:** form **and** WhatsApp, via a `wa.me` link prefilled with
+   "Hi, I run [clinic] in Srinagar and want to try Qlinik."
+3. **Positioning:** alert-led. Lead on "we tell you when to leave" plus the front-desk
+   benefit. **Never name a competitor on the site.** SEO stays off the head terms they hold.
+4. **Privacy page:** real text, drafted in `privacy-policy-draft.md`, flagged in the PR for
+   review. No certification or compliance claims.
+5. **Slice 3:** local proof first; live routing untouched before Phase E.
+6. **Cross-model review:** skipped by instruction.
+
+## 10. Still blocked — placeholders, not values
+
+These arrived as literal placeholders and are **not** usable. Nothing invents them.
+
+| Needed | Received | Blocks |
+|---|---|---|
+| WhatsApp number | `[+91 XXXXX XXXXX]` | the `wa.me` link, slice 6 |
+| Instagram URL | `[URL]` | built-in-public, slice 8 |
+| Facebook URL | `[URL]` | built-in-public, slice 8 |
+
+Until they arrive, the pilot CTA ships as the form alone and the built-in-public section
+ships with no outbound link rather than a broken one.
+
+Two smaller confirmations for the privacy page: the registered legal entity name, if there
+is one, and whether 30 days is the deletion turnaround you want to commit to.
+
+## 11. Open question created by the review
+
+**Patient-token data has no expiry.** `expiresAt` is set on WebSocket connection records
+only (`repo/dynamo.ts:407`); tokens, sessions, phone locks and leads persist indefinitely.
+The privacy page therefore has to say "kept until you ask us to delete it". Recommended: a
+90-day TTL on token, session and phone-lock records, which is a backend change outside this
+brief. Your call, tracked here so it is not lost.
