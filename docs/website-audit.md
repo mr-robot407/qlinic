@@ -27,24 +27,26 @@ The gap is not quality. It is **brand, structure and story**:
 
 ## Baseline numbers
 
-### Lighthouse (mobile, home page)
+### Lighthouse (mobile, home page) — both profiles
 
-| Category | Score |
-|---|---|
-| Performance | 92 |
-| Accessibility | 100 |
-| Best Practices | 100 |
-| SEO | 100 |
+The Phase A run was **already throttled**: Lighthouse's mobile default is simulated Slow 4G
+(150 ms RTT, 1.6 Mbps) with a **4× CPU slowdown**. So 3.0 s is the pessimistic number, not
+the optimistic one. Both profiles are reported from here on.
 
-| Metric | Value | Target (brief §4) | Status |
-|---|---|---|---|
-| Largest Contentful Paint | 3.0 s | < 2.0 s | **miss** |
-| First Contentful Paint | 1.9 s | — | — |
-| Cumulative Layout Shift | 0 | < 0.05 | pass |
-| Total Blocking Time | 120 ms | — | — |
-| Speed Index | 2.5 s | — | — |
+| Metric | Fast (unthrottled) | **Throttled** (Slow 4G, 4× CPU) | Target | Status |
+|---|---|---|---|---|
+| Performance | 100 | **92** | ≥ 95 | miss |
+| Largest Contentful Paint | 0.8 s | **3.0 s** | < 2.0 s | **miss** |
+| First Contentful Paint | 0.6 s | 1.9 s | — | — |
+| Total Blocking Time | 0 ms | 120 ms | — | — |
+| Cumulative Layout Shift | 0 | 0 | < 0.05 | pass |
+| Speed Index | — | 2.5 s | — | — |
 
-No binary accessibility or SEO audit fails.
+Accessibility 100, Best Practices 100, SEO 100. No binary audit fails.
+
+**Read the gap:** 0.8 s → 3.0 s is entirely network and CPU cost — the JavaScript bundle and
+the runtime Google Fonts request. Nothing about the markup is slow. That is why the fix is
+prerendering plus self-hosted fonts, not micro-optimisation.
 
 ### On-page (raw HTML, no JavaScript)
 
