@@ -36,7 +36,7 @@ export function HomePage() {
         <MyToken />
         <Hero
           label="Clinic tokens on your phone"
-          title="Wait at home, not on the clinic bench"
+          title={['Wait at home,', ' not on the clinic bench']}
           lede="Book a token from your phone, watch the queue move and get an alert when it’s time to leave. No app to install."
         >
           <HeroSearch />
@@ -44,7 +44,7 @@ export function HomePage() {
         <Suspense fallback={<section id="find" className="find" />}>
           <Directory />
         </Suspense>
-        <Features label="What you get" title="Your place in line, in your pocket" items={patientFeatures} />
+        <Features label="What you get" title={['Your place in line,', ' in your pocket']} items={patientFeatures} />
         <Steps title="From QR poster to “you’re next” in four steps" items={patientSteps} />
         <section className="cta">
           <div>
@@ -126,12 +126,13 @@ export function Nav({ children }: { children: ReactNode }) {
   );
 }
 
-export function Hero({ label, title, lede, children, visual }: { label: string; title: string; lede: string; children: ReactNode; visual?: ReactNode }) {
+export function Hero({ label, title, lede, children, visual }: { label: string; title: [string, string] | string; lede: string; children: ReactNode; visual?: ReactNode }) {
+  const [t1, t2] = Array.isArray(title) ? title : [title, ''];
   return (
     <section className="home-hero">
       <div>
         <span className="label">{label}</span>
-        <h1>{title}</h1>
+        <h1>{t1}{t2 && <span className="accent">{t2}</span>}</h1>
         <p className="lede">{lede}</p>
         <div className="hero-cta">{children}</div>
       </div>
@@ -148,12 +149,13 @@ export function Hero({ label, title, lede, children, visual }: { label: string; 
   );
 }
 
-export function Features({ label, title, items }: { label: string; title: string; items: Item[] }) {
+export function Features({ label, title, items }: { label: string; title: [string, string] | string; items: Item[] }) {
+  const [t1, t2] = Array.isArray(title) ? title : [title, ''];
   return (
     <section id="features">
       <div className="sec-head">
         <span className="label">{label}</span>
-        <h2>{title}</h2>
+        <h2>{t1}{t2 && <span className="accent">{t2}</span>}</h2>
       </div>
       <div className="feat-list">
         {items.map((f) => (

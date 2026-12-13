@@ -645,3 +645,7 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
   .lp-cta { flex-direction: column; align-items: stretch; }
   .lp-cta .btn { min-width: unset; }
 }
+
+/* Two-tone headlines */
+h1 .accent, h2 .accent { color: var(--saffron-deep); }
+body:has(.home) h1 .accent, body:has(.home) h2 .accent { color: var(--saffron-deep); }
