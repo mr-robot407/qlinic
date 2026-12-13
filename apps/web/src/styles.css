@@ -602,3 +602,30 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
   .no-print { display: none !important; }
   @page { margin: 16mm; }
 }
+
+/* Landing page */
+.lp { --bg: var(--mist); --fg: var(--navy); --primary: var(--navy); --primary-ink: var(--white); background: var(--bg); color: var(--fg); min-height: 100vh; }
+.lp-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-6); max-width: 1200px; margin: 0 auto; }
+.lp-head .brand { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.lp-head .mark { color: var(--navy); --qtoken-people: var(--saffron-deep); }
+.lp-nav { display: flex; align-items: center; gap: var(--space-4); }
+.lp-nav a { font-size: 15px; font-weight: 500; }
+.lp-hero { text-align: center; padding: var(--space-16) var(--space-6) var(--space-12); max-width: 720px; margin: 0 auto; }
+.lp-hero h1 { font-family: var(--font-display); font-size: var(--step-5); font-weight: 700; line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); }
+.lp-sub { font-size: var(--step-2); color: var(--saffron-deep); font-weight: 600; margin: 0 0 var(--space-4); }
+.lp-lede { font-size: var(--step-1); line-height: var(--leading-body); max-width: var(--measure); margin: 0 auto var(--space-6); opacity: 0.85; }
+.lp-cta { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; margin-bottom: var(--space-6); }
+.lp-cta .btn { min-width: 200px; }
+.lp-where { font-size: var(--step--1); font-weight: 500; opacity: 0.7; margin: 0 0 var(--space-2); }
+.lp-find a { font-size: var(--step--1); font-weight: 500; text-decoration: underline; }
+.lp-foot { text-align: center; padding: var(--space-8) var(--space-6); border-top: 1px solid rgba(27,43,75,0.1); font-size: 14px; }
+.lp-foot p { margin: 0 0 var(--space-2); }
+.lp-foot a { opacity: 0.7; }
+.lp-copy { opacity: 0.5; }
+@media (max-width: 640px) {
+  .lp-head { flex-direction: column; gap: var(--space-4); }
+  .lp-nav { flex-wrap: wrap; justify-content: center; }
+  .lp-hero { padding: var(--space-8) var(--space-4); }
+  .lp-cta { flex-direction: column; align-items: stretch; }
+  .lp-cta .btn { min-width: unset; }
+}
