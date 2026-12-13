@@ -17,7 +17,7 @@ function draw(canvas: HTMLCanvasElement, clinic: PublicClinic, url: string) {
   g.fillRect(0, 0, W, H);
   g.textAlign = 'center';
   // Shrinks long names to fit instead of running off the page.
-  const line = (text: string, y: number, size: number, weight: number, color: string, x = W / 2, max = W - 200, font = 'Instrument Sans') => {
+  const line = (text: string, y: number, size: number, weight: number, color: string, x = W / 2, max = W - 200, font = 'Inter') => {
     for (; size > 18; size -= 2) {
       g.font = `${weight} ${size}px "${font}", sans-serif`;
       if (g.measureText(text).width <= max) break;
@@ -53,20 +53,20 @@ function draw(canvas: HTMLCanvasElement, clinic: PublicClinic, url: string) {
   g.stroke();
   g.fillStyle = '#000';
   m.forEach((row, r) => row.forEach((on, c) => on && g.fillRect(x0 + (c + 4) * cell, y0 + (r + 4) * cell, cell, cell)));
-  line(url.replace(/^https?:\/\//, ''), y0 + side + 70, 34, 500, INK, W / 2, W - 200, 'Geist Mono');
+  line(url.replace(/^https?:\/\//, ''), y0 + side + 70, 34, 500, INK, W / 2, W - 200, 'Inter');
 
   // Three steps
   const steps = [['Scan', 'this code'], ['Enter your name', 'and mobile number'], ['Come when your', 'turn is near']];
   const sy = y0 + side + 160;
   steps.forEach(([a, b], i) => {
     const x = (W / 6) * (i * 2 + 1);
-    line(String(i + 1), sy, 44, 500, EMBER, x, 300, 'Geist Mono');
+    line(String(i + 1), sy, 44, 500, EMBER, x, 300, 'Inter');
     line(a!, sy + 56, 30, 500, INK, x, 360);
     line(b!, sy + 96, 30, 500, INK, x, 360);
   });
 
   // Qlinik brand: the mark from the site header, then the name
-  g.font = '600 48px "Instrument Sans", sans-serif';
+  g.font = '600 48px "Sora", sans-serif';
   const bw = 64 + 20 + g.measureText('Qlinik').width;
   const bx = (W - bw) / 2;
   const by = H - 150;
@@ -97,8 +97,11 @@ export default function Poster({ clinic, url, onClose }: { clinic: PublicClinic;
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
     let live = true;
-    // Canvas text falls back to a system font unless the web fonts are loaded first.
-    Promise.all(['600 96px "Instrument Sans"', '500 30px "Instrument Sans"', '400 36px "Instrument Sans"', '500 34px "Geist Mono"'].map((f) => document.fonts.load(f)))
+    // Canvas text silently falls back to a system font unless the web fonts have loaded,
+    // and line()'s shrink-to-fit loop would then measure the wrong face. Load the faces we
+    // draw with, then wait for document.fonts.ready so nothing is still pending.
+    Promise.all(['600 48px "Sora"', '400 36px "Inter"', '500 34px "Inter"'].map((f) => document.fonts.load(f)))
+      .then(() => document.fonts.ready)
       .catch(() => {})
       .then(() => live && canvas.current && draw(canvas.current, clinic, url));
     return () => {

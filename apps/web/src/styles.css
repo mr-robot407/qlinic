@@ -1,5 +1,11 @@
-/* Qlinik — the clinic front desk: warm paper neutrals, one ember accent, Instrument Sans + Geist Mono for token numbers.
-   The perforated ticket edge is the signature and appears on token cards only. The console uses a graphite ramp. */
+@import './styles/tokens.css';
+@import './styles/fonts.css';
+
+/* Qlinik — the clinic front desk. Type is Sora (display) and Inter (body), self-hosted;
+   token numerals use Inter's tabular figures. The perforated ticket edge is the signature
+   and appears on token cards only. The console uses a graphite ramp.
+   Brand primitives live in styles/tokens.css; the semantic names below are re-pointed at
+   them in slice 2. */
 :root {
   --bg: #161513;
   --bg-deep: #12110f;
@@ -29,8 +35,10 @@
   --float: 0 24px 48px -16px rgba(0, 0, 0, 0.55);
   --tv-bg: #0b0a09;
   --tv-fg: #f6d58a;
-  --font-ui: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-num: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-ui: var(--font-body);
+  /* Token numerals were Geist Mono; Inter's tabular figures keep them aligned without a
+     second family. Anything using --font-num must set font-feature-settings: 'tnum'. */
+  --font-num: var(--font-body);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
@@ -112,6 +120,11 @@ p { margin: 0; text-wrap: pretty; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* Display type. Sora carries headings everywhere, including the console and the TV, so the
+   brand reads the same on every surface; layouts are untouched. Sora has no arrow, Rx,
+   approx or rupee glyph, so those characters must stay in body text. */
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: var(--tracking-display); }
 .label { font-size: 13px; color: var(--fg-2); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }

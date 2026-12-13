@@ -1,0 +1,71 @@
+/* Brand primitives from brand/kit. Semantic aliases (--bg, --fg, --accent) stay in
+   styles.css and are re-pointed at these in slice 2. Nothing here changes layout. */
+:root {
+  /* Colour. Saffron is an accent, never a large fill. On light surfaces use
+     --saffron-deep, which clears 3:1; --saffron is for dark surfaces only. */
+  --navy: #1b2b4b;
+  --navy-deep: #16233d;
+  --saffron: #f5a524;
+  --saffron-deep: #c27a00;
+  --mist: #eef1f6;
+  --white: #ffffff;
+  --ink-deep: #0b2622;
+
+  /* Type. Sora displays, Inter reads. Both self-hosted, see fonts.css. */
+  --font-display: 'Sora', 'Sora Fallback', system-ui, sans-serif;
+  --font-body: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.125rem;
+  --step-2: 1.375rem;
+  --step-3: 1.75rem;
+  --step-4: 2.25rem;
+  --step-5: clamp(2.5rem, 1.6rem + 4vw, 4rem);
+
+  /* Brief: never tighter than -0.04em. */
+  --tracking-display: -0.03em;
+  --tracking-body: -0.01em;
+  --leading-tight: 1.1;
+  --leading-body: 1.6;
+  /* 65-75 characters. */
+  --measure: 68ch;
+
+  /* Spacing: strict 8px rhythm, with one half-step for optical nudges. */
+  --space-0h: 0.25rem;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 2.5rem;
+  --space-6: 3rem;
+  --space-8: 4rem;
+  --space-10: 5rem;
+  --space-12: 6rem;
+  --space-16: 8rem;
+
+  /* Radii follow the token's rounded corners. */
+  --radius-sm: 0.375rem;
+  --radius: 0.75rem;
+  --radius-lg: 1.25rem;
+  --radius-pill: 999px;
+
+  /* Motion. One authored moment; everything else is quiet. */
+  --dur-fast: 120ms;
+  --dur: 240ms;
+  --dur-slow: 480ms;
+  --dur-reveal: 3500ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Minimum touch target. */
+  --tap: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur: 1ms;
+    --dur-slow: 1ms;
+    --dur-reveal: 1ms;
+  }
+}

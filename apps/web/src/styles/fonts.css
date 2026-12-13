@@ -1,0 +1,65 @@
+/* Self-hosted Sora and Inter. No runtime request to any Google host.
+   Subset from the upstream variable fonts (OFL, see public/fonts/OFL-*.txt) and pinned to
+   the weights we use, with every non-ASCII character the copy contains: ’ ‘ ” “ · … — –
+   • ≈ → ↑ ↓ © × ₹ ℞. Sora has no ℞ ≈ → ₹, so those must stay in body text (Inter).
+
+   The fallback faces carry metric overrides so the swap does not move anything:
+   size-adjust is measured (Arial avg lowercase advance 0.4895em against Sora 0.5913em and
+   Inter 0.5363em), and the ascent/descent overrides are the real font metrics divided by
+   that ratio. */
+
+@font-face {
+  font-family: 'Sora';
+  src: url('/fonts/sora-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sora';
+  src: url('/fonts/sora-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched fallbacks. Sora: ascent 0.9700 / 1.2079, descent 0.2900 / 1.2079. */
+@font-face {
+  font-family: 'Sora Fallback';
+  src: local('Arial'), local('Helvetica'), local('Roboto');
+  size-adjust: 120.79%;
+  ascent-override: 80.30%;
+  descent-override: 24.01%;
+  line-gap-override: 0%;
+}
+/* Inter: ascent 0.9688 / 1.0955, descent 0.2412 / 1.0955. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica'), local('Roboto');
+  size-adjust: 109.55%;
+  ascent-override: 88.43%;
+  descent-override: 22.02%;
+  line-gap-override: 0%;
+}
