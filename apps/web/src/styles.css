@@ -306,7 +306,7 @@ select.input { appearance: none; background-image: var(--chevron); background-re
 .switch[aria-checked='true'] { background: var(--ok); }
 .switch[aria-checked='true']::after { transform: translateX(20px); }
 
-/* Token card — matches the standee design */
+/* Token card — matches the standee design with ticket notches */
 .token-card {
   background: var(--surface);
   border-radius: 24px;
@@ -316,7 +316,21 @@ select.input { appearance: none; background-image: var(--chevron); background-re
   gap: 20px;
   box-shadow: var(--neo-raised);
   text-align: center;
+  position: relative;
 }
+.token-card::before, .token-card::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  transform: translateY(-50%);
+  box-shadow: var(--neo-pressed-sm);
+}
+.token-card::before { left: -10px; }
+.token-card::after { right: -10px; }
 .token-card.turn { box-shadow: var(--neo-raised), 0 0 0 2px var(--ok); }
 .token-header {
   display: flex;
