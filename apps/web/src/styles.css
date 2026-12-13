@@ -147,9 +147,10 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: var(--t
    carries its own shape. The body takes currentColor. The queue uses deep saffron, the
    kit's light-surface value, which also clears 3:1 on the dark console; the brighter
    --saffron is reserved for large dark fields set per-surface in the redesign. */
-.brand { display: inline-flex; align-items: center; text-decoration: none; }
-.brand-logo { height: 32px; width: auto; }
-@media (max-width: 640px) { .brand-logo { height: 28px; } }
+.brand { display: inline-flex; align-items: center; text-decoration: none; transition: transform 200ms var(--ease), opacity 200ms var(--ease); }
+.brand:hover { opacity: 0.85; transform: scale(1.02); }
+.brand-logo { height: 40px; width: auto; }
+@media (max-width: 640px) { .brand-logo { height: 36px; } }
 
 /* Buttons - global neomorphic */
 .btn {
