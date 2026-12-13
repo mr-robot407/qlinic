@@ -137,8 +137,9 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: var(--t
    carries its own shape. The body takes currentColor. The queue uses deep saffron, the
    kit's light-surface value, which also clears 3:1 on the dark console; the brighter
    --saffron is reserved for large dark fields set per-surface in the redesign. */
-.mark { width: 28px; height: 28px; display: grid; place-items: center; flex: none; color: var(--fg); --qtoken-people: var(--saffron-deep); }
-.brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; font-weight: 600; font-size: 17px; }
+.brand { display: inline-flex; align-items: center; text-decoration: none; }
+.brand-logo { height: 32px; width: auto; }
+@media (max-width: 640px) { .brand-logo { height: 28px; } }
 
 /* Buttons */
 .btn {
@@ -623,8 +624,6 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
 /* Landing page */
 .lp { --bg: var(--mist); --fg: var(--navy); --primary: var(--navy); --primary-ink: var(--white); background: var(--bg); color: var(--fg); min-height: 100vh; }
 .lp-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-6); max-width: 1200px; margin: 0 auto; }
-.lp-head .brand { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
-.lp-head .mark { color: var(--navy); --qtoken-people: var(--saffron-deep); }
 .lp-nav { display: flex; align-items: center; gap: var(--space-4); }
 .lp-nav a { font-size: 15px; font-weight: 500; }
 .lp-hero { text-align: center; padding: var(--space-16) var(--space-6) var(--space-12); max-width: 720px; margin: 0 auto; }

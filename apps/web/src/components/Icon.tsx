@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { QToken } from './QToken';
 
 /** Minimal Lucide-style stroke icons, inlined so the app ships no icon library. */
 const paths = {
@@ -40,15 +39,9 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
  * links to it must be real document links: a router <Link> would navigate client-side to a
  * route that no longer exists and render the 404 page instead.
  */
-export function Brand({ to = '/' }: { to?: string }) {
-  const inner = (
-    <>
-      <span className="mark">
-        <QToken size={20} />
-      </span>
-      Qlinik
-    </>
-  );
+export function Brand({ to = '/', variant = 'dark' }: { to?: string; variant?: 'dark' | 'light' }) {
+  const logo = variant === 'light' ? '/brand/logo-white.svg' : '/brand/logo.svg';
+  const inner = <img src={logo} alt="Qlinik" className="brand-logo" />;
   return to.startsWith('/') && !to.startsWith('//') && to !== '/' ? (
     <Link to={to} className="brand">
       {inner}
