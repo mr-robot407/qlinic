@@ -216,7 +216,7 @@ export default function Poster({ clinic, url, onClose }: { clinic: PublicClinic;
         <button className="btn primary lg" onClick={() => window.print()}>Print or save as PDF</button>
         <button className="btn lg" onClick={save}>Save as photo</button>
       </div>
-      <p className="hint">Stick it on the clinic door and at the reception desk. To keep a PDF, choose “Save as PDF” in the print window.</p>
+      <p className="hint">Stick it on the clinic door and at the reception desk. To keep a PDF, choose "Save as PDF" in the print window.</p>
     </dialog>
   );
 }
