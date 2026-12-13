@@ -37,7 +37,7 @@
   --tv-fg: #f6d58a;
   --font-ui: var(--font-body);
   /* Token numerals were Geist Mono; Inter's tabular figures keep them aligned without a
-     second family. Anything using --font-num must set font-feature-settings: 'tnum'. */
+     second family. .num below applies them, so queue numbers do not jump as they change. */
   --font-num: var(--font-body);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
@@ -133,7 +133,11 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: var(--t
 .spacer { flex: 1; }
 
 /* Brand */
-.mark { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; flex: none; }
+/* The Q-token is the mark now, so it needs no coloured tile behind it: the artwork
+   carries its own shape. The body takes currentColor. The queue uses deep saffron, the
+   kit's light-surface value, which also clears 3:1 on the dark console; the brighter
+   --saffron is reserved for large dark fields set per-surface in the redesign. */
+.mark { width: 28px; height: 28px; display: grid; place-items: center; flex: none; color: var(--fg); --qtoken-people: var(--saffron-deep); }
 .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; font-weight: 600; font-size: 17px; }
 
 /* Buttons */
@@ -201,7 +205,7 @@ a.btn.primary { color: var(--primary-ink); }
 select.input { appearance: none; background-image: var(--chevron); background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; }
 .phone-row { display: flex; gap: 8px; }
 .cc { flex: none; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 10px; padding: 0 16px; font-size: 16px; color: var(--fg-2); }
-.otp { font-family: var(--font-num); letter-spacing: 0.5em; text-indent: 0.5em; text-align: center; font-size: 24px; }
+.otp { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0.5em; text-indent: 0.5em; text-align: center; font-size: 24px; }
 .err { font-size: 14px; color: var(--bad); }
 .hint { font-size: 13px; color: var(--muted); }
 
@@ -582,7 +586,7 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
 .rx-fields { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0 8px; }
 .rx-fields div { min-width: 120px; }
 .rx-fields dt { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #6b6a66; }
-.rx-fields dd { margin: 2px 0 0; font-size: 16px; font-weight: 500; }
+.rx-fields dd { margin: 2px 0 0; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .rx-symbol { font-size: 28px; margin: 12px 0 0; }
 .rx-lines { display: grid; gap: 26px; margin: 8px 0 28px; }
 .rx-lines span { border-bottom: 1px solid #d9d5cc; }

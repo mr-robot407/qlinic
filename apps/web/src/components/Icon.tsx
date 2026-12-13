@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { QToken } from './QToken';
 
 /** Minimal Lucide-style stroke icons, inlined so the app ships no icon library. */
 const paths = {
@@ -34,16 +35,27 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   );
 }
 
+/**
+ * The Q-token plus the name. `/` is served by the marketing entry, not the SPA router, so
+ * links to it must be real document links: a router <Link> would navigate client-side to a
+ * route that no longer exists and render the 404 page instead.
+ */
 export function Brand({ to = '/' }: { to?: string }) {
-  return (
-    <Link to={to} className="brand">
-      <span className="mark" aria-hidden>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round">
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m16 16 4 4" />
-        </svg>
+  const inner = (
+    <>
+      <span className="mark">
+        <QToken size={20} />
       </span>
       Qlinik
+    </>
+  );
+  return to.startsWith('/') && !to.startsWith('//') && to !== '/' ? (
+    <Link to={to} className="brand">
+      {inner}
     </Link>
+  ) : (
+    <a href={to} className="brand">
+      {inner}
+    </a>
   );
 }
