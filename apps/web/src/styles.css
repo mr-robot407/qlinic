@@ -376,14 +376,15 @@ body:has(.home) .btn.primary:hover:not(:disabled) { background: var(--saffron); 
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 
 /* Hero moment: a real paper token slip from the front desk, with the live alert it triggers */
-.demo { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.demo { display: flex; flex-direction: column; align-items: center; gap: 20px; }
 .slip {
-  width: min(340px, 100%); background: var(--paper); color: var(--paper-ink); border-radius: 6px; padding: 24px;
-  box-shadow: var(--float), 0 1px 0 rgba(255, 255, 255, 0.6) inset; transform: rotate(-1.5deg);
+  width: min(380px, 100%); background: var(--paper); color: var(--paper-ink); border-radius: 8px; padding: 28px;
+  box-shadow: 0 4px 6px rgba(27, 43, 75, 0.04), 0 12px 32px rgba(27, 43, 75, 0.08), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  transform: rotate(-2deg);
   display: flex; flex-direction: column; gap: 16px; position: relative;
 }
 .slip .slip-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--paper-muted); }
-.slip .slip-no { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 112px; line-height: 0.85; font-weight: 500; letter-spacing: -0.04em; }
+.slip .slip-no { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 128px; line-height: 0.85; font-weight: 500; letter-spacing: -0.04em; }
 .slip .perf { margin: 0 -24px; background-image: linear-gradient(90deg, var(--paper-line) 50%, transparent 50%); }
 .slip .perf::before, .slip .perf::after { background: var(--bg); border: 0; }
 .slip .perf::before { left: -8px; }
@@ -393,7 +394,7 @@ body:has(.home) .btn.primary:hover:not(:disabled) { background: var(--saffron); 
 .slip dd { margin: 4px 0 0; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 500; }
 .slip .slip-bar { height: 4px; border-radius: 99px; background: var(--paper-line); overflow: hidden; }
 .slip .slip-bar i { display: block; height: 100%; width: 58%; background: #c2410c; }
-.push { width: min(340px, 100%); display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--lift); }
+.push { width: min(380px, 100%); display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(27, 43, 75, 0.06); transform: rotate(1deg); }
 .push p { font-size: 14px; font-weight: 500; line-height: 1.4; }
 .push small { display: block; font-size: 13px; font-weight: 400; color: var(--fg-2); }
 
@@ -553,8 +554,11 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
 @media (max-width: 860px) {
   .sec-head h2, .cta h2 { letter-spacing: 0; }
   .home { gap: 96px; }
-  .home-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; max-height: none; padding: 48px 0 0; gap: 48px; }
+  .home-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; max-height: none; padding: 48px 0 0; gap: 40px; }
   .home-hero h1 { font-size: 40px; }
+  .demo { gap: 16px; }
+  .slip { width: min(340px, 100%); padding: 24px; }
+  .push { width: min(340px, 100%); }
   .feat-list { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 32px; }
   .cta { grid-template-columns: minmax(0, 1fr); padding: 32px 24px; }
@@ -583,7 +587,9 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
   .dir-status { grid-row: 2; }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .token-no { font-size: 80px; }
-  .slip .slip-no { font-size: 96px; }
+  .slip { padding: 20px; border-radius: 6px; transform: rotate(-1.5deg); }
+  .slip .slip-no { font-size: 88px; }
+  .push { padding: 12px 14px; border-radius: 12px; transform: rotate(0.5deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
