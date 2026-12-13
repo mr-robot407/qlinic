@@ -143,6 +143,25 @@ export class QueueService {
     if (message) lead.message = message;
     if (typeof b.website === 'string' && b.website) return { ok: true };
     await this.repo.saveLead(lead);
+    // The lead is already safe in the table; a failed notification must not lose it or
+    // show the clinic an error for something that worked.
+    try {
+      await this.notifier.alertOps?.(
+        `Qlinik: ${lead.clinic} asked for a call`,
+        [
+          `Name:   ${lead.name}`,
+          `Clinic: ${lead.clinic}`,
+          `Phone:  ${lead.phone}`,
+          lead.area ? `Area:   ${lead.area}` : null,
+          lead.message ? `\nNotes:\n${lead.message}` : null,
+          `\nReceived ${new Date(lead.createdAt).toISOString()}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+    } catch (e) {
+      console.error('Could not send the lead notification', e);
+    }
     return { ok: true };
   }
 

@@ -33,7 +33,7 @@ function loadVapid(): Promise<VapidConfig | null> {
   return vapidCache;
 }
 
-const notifier = new AwsNotifier(repo, process.env.WS_ENDPOINT, loadVapid);
+const notifier = new AwsNotifier(repo, process.env.WS_ENDPOINT, loadVapid, process.env.LEADS_TOPIC_ARN);
 const service = new QueueService(repo, notifier, Date.now, env('APP_URL', 'https://qlinik.in'));
 const app = createApp(service, new ProdAuth(env('FIREBASE_PROJECT_ID')), {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? '',

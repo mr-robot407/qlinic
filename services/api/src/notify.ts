@@ -3,6 +3,7 @@ import {
   GoneException,
   PostToConnectionCommand,
 } from '@aws-sdk/client-apigatewaymanagementapi';
+import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
 import webpush from 'web-push';
 import type { PushSubscriptionJSON } from './domain/types.js';
 import type { Repo } from './repo/types.js';
@@ -19,6 +20,8 @@ export interface Notifier {
   broadcast(channel: string, message: unknown): Promise<void>;
   /** Web push to one patient. Returns 'gone' when the browser unsubscribed. */
   push(subscription: PushSubscriptionJSON, payload: PushPayload): Promise<'ok' | 'gone' | 'failed'>;
+  /** Tell the Qlinik team something happened, e.g. a clinic asked for a call back. */
+  alertOps?(subject: string, body: string): Promise<void>;
 }
 
 export interface VapidConfig {
@@ -47,13 +50,23 @@ async function sendWebPush(vapid: VapidConfig | null, sub: PushSubscriptionJSON,
 /** AWS: API Gateway WebSocket broadcast + Web Push. */
 export class AwsNotifier implements Notifier {
   private ws: ApiGatewayManagementApiClient | null;
+  private sns: SNSClient | null;
 
   constructor(
     private readonly repo: Repo,
     wsEndpoint: string | undefined,
     private readonly vapid: () => Promise<VapidConfig | null>,
+    private readonly opsTopicArn?: string,
   ) {
     this.ws = wsEndpoint ? new ApiGatewayManagementApiClient({ endpoint: wsEndpoint }) : null;
+    this.sns = opsTopicArn ? new SNSClient({}) : null;
+  }
+
+  async alertOps(subject: string, body: string) {
+    if (!this.sns || !this.opsTopicArn) return;
+    // SNS caps Subject at 100 characters and rejects newlines in it.
+    const Subject = subject.replace(/\s+/g, ' ').slice(0, 99);
+    await this.sns.send(new PublishCommand({ TopicArn: this.opsTopicArn, Subject, Message: body }));
   }
 
   async broadcast(channel: string, message: unknown) {
@@ -86,6 +99,10 @@ export class LocalNotifier implements Notifier {
   constructor(private readonly vapid: VapidConfig | null = null, private readonly quiet = false) {}
 
   async broadcast() {}
+
+  async alertOps(subject: string, body: string) {
+    if (!this.quiet) console.log(`[ops] ${subject}\n${body}`);
+  }
 
   async push(subscription: PushSubscriptionJSON, payload: PushPayload) {
     this.sent.push({ subscription, payload });

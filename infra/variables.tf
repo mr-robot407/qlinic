@@ -60,3 +60,9 @@ variable "public_web_url" {
   type        = string
   default     = ""
 }
+
+variable "ops_email" {
+  description = "Where \"set up my clinic\" enquiries are emailed. Empty disables the notification; the lead is still stored."
+  type        = string
+  default     = ""
+}

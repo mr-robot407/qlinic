@@ -52,6 +52,14 @@ data "aws_iam_policy_document" "api" {
     actions   = ["ssm:GetParameter"]
     resources = [aws_ssm_parameter.vapid_private_key.arn]
   }
+  dynamic "statement" {
+    for_each = var.ops_email == "" ? [] : [1]
+    content {
+      sid       = "LeadAlerts"
+      actions   = ["sns:Publish"]
+      resources = [aws_sns_topic.leads[0].arn]
+    }
+  }
   statement {
     sid       = "Broadcast"
     actions   = ["execute-api:ManageConnections"]
@@ -95,6 +103,7 @@ resource "aws_lambda_function" "http" {
       VAPID_PRIVATE_KEY_PARAM = aws_ssm_parameter.vapid_private_key.name
       VAPID_SUBJECT           = var.vapid_subject
       APP_URL                 = var.public_web_url != "" ? var.public_web_url : "https://${local.web_host}"
+      LEADS_TOPIC_ARN         = var.ops_email == "" ? "" : aws_sns_topic.leads[0].arn
       NODE_OPTIONS            = "--enable-source-maps"
     }
   }
@@ -280,4 +289,22 @@ resource "aws_lambda_permission" "ws" {
   function_name = aws_lambda_function.ws.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.ws.execution_arn}/*/*"
+}
+
+############################
+# "Set up my clinic" enquiries
+############################
+
+# SNS, not SES: the only recipient is Qlinik's own inbox, so this needs no domain
+# identity, no DKIM records next to the live mail DNS, and no sandbox exit.
+resource "aws_sns_topic" "leads" {
+  count = var.ops_email == "" ? 0 : 1
+  name  = "${local.name}-leads"
+}
+
+resource "aws_sns_topic_subscription" "leads_email" {
+  count     = var.ops_email == "" ? 0 : 1
+  topic_arn = aws_sns_topic.leads[0].arn
+  protocol  = "email"
+  endpoint  = var.ops_email
 }

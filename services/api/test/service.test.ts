@@ -203,3 +203,42 @@ describe('Qlinik API', () => {
     expect((await t.call('GET', '/public/clinics/nope')).status).toBe(404);
   });
 });
+
+describe('lead notifications', () => {
+  const lead = { name: 'Aasim', clinic: 'Dr. Wani’s Child Clinic', phone: '9876543210', area: 'Karan Nagar' };
+
+  it('emails the team with the clinic’s details', async () => {
+    const repo = new MemoryRepo();
+    const notifier = new LocalNotifier(null, true);
+    const sent: { subject: string; body: string }[] = [];
+    notifier.alertOps = async (subject, body) => void sent.push({ subject, body });
+    await new QueueService(repo, notifier, () => 0).submitLead({ ...lead, message: 'Two doctors' });
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.subject).toContain('Dr. Wani’s Child Clinic');
+    expect(sent[0]!.body).toContain('+919876543210');
+    expect(sent[0]!.body).toContain('Karan Nagar');
+    expect(sent[0]!.body).toContain('Two doctors');
+  });
+
+  it('keeps the lead and answers ok when the email fails', async () => {
+    const repo = new MemoryRepo();
+    const notifier = new LocalNotifier(null, true);
+    notifier.alertOps = async () => {
+      throw new Error('SNS is down');
+    };
+    const r = await new QueueService(repo, notifier, () => 0).submitLead(lead);
+    expect(r).toEqual({ ok: true });
+    expect(repo.leads).toHaveLength(1);
+    expect(repo.leads[0]!.phone).toBe('+919876543210');
+  });
+
+  it('sends nothing for a bot that fills the honeypot', async () => {
+    const repo = new MemoryRepo();
+    const notifier = new LocalNotifier(null, true);
+    let called = 0;
+    notifier.alertOps = async () => void called++;
+    await new QueueService(repo, notifier, () => 0).submitLead({ ...lead, website: 'http://spam.example' });
+    expect(called).toBe(0);
+  });
+});
