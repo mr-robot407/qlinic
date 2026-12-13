@@ -355,6 +355,7 @@ body:has(.home) {
   --bg: var(--mist);
   --fg: var(--navy);
   --fg-2: var(--navy-2);
+  --muted: #5c6a7a;
   --primary: var(--navy);
   --primary-ink: var(--white);
   --surface: var(--white);
