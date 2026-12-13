@@ -236,8 +236,9 @@ export function Footer() {
         </div>
         <div>
           <b>Contact</b>
+          <a href="https://wa.me/919906128524">WhatsApp</a>
           <a href="mailto:hello@qlinik.in">hello@qlinik.in</a>
-          <span>Srinagar, Kashmir</span>
+          <a href="https://instagram.com/qlinik.in">@qlinik.in</a>
         </div>
       </nav>
       <span className="foot-copy">© {new Date().getFullYear()} Qlinik</span>

@@ -533,6 +533,7 @@ tr.now b { color: var(--ok); }
 .contact-copy { display: flex; flex-direction: column; gap: 16px; }
 .contact-copy h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -0.02em; line-height: 1.1; }
 .contact-copy p { color: var(--fg-2); font-size: 16px; max-width: 30rem; }
+.contact-links { display: flex; gap: 24px; flex-wrap: wrap; }
 .contact-form { display: flex; flex-direction: column; gap: 16px; }
 .contact-form .input { background: var(--bg); }
 .contact-form .btn { align-self: flex-start; }

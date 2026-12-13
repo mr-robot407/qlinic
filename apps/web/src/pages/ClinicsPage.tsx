@@ -157,10 +157,12 @@ function Contact() {
   return (
     <section id="contact" className="contact">
       <div className="contact-copy">
-        <span className="label">Set up your clinic</span>
         <h2>Give your waiting room its time back</h2>
         <p>Free for the first month. We set Qlinik up at your clinic and train your receptionist. Leave your number and we’ll call to arrange a visit.</p>
-        <a className="text-link" href="mailto:hello@qlinik.in"><Icon name="mail" />hello@qlinik.in</a>
+        <div className="contact-links">
+          <a className="text-link" href="https://wa.me/919906128524"><Icon name="phone" />WhatsApp</a>
+          <a className="text-link" href="mailto:hello@qlinik.in"><Icon name="mail" />hello@qlinik.in</a>
+        </div>
       </div>
 
       {sent ? (
